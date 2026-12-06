@@ -200,9 +200,13 @@
       <n-modal v-model:show="showSettings">
         <n-card class="help-card" title="设置" :bordered="false" size="small" role="dialog" aria-modal="true">
           <div class="settings-form">
-            <n-checkbox :checked="draftWebExclusive"
-              title="默认关，两个可以同时开。打开后，开网页会停 App 服务，开 App 服务会停网页。"
-              @update:checked="onDraftWebExclusive">兼容模式与 App 互斥</n-checkbox>
+            <div class="web-ways">
+              <button type="button" class="web-chip" :class="{ on: settingsPage === 'general' }"
+                @click="settingsPage = 'general'">一般</button>
+              <button type="button" class="web-chip" :class="{ on: settingsPage === 'web' }"
+                @click="settingsPage = 'web'">兼容模式</button>
+            </div>
+            <div v-show="settingsPage === 'general'">
             <n-checkbox :checked="draftLanDiscover"
               title="默认关。打开后可被发现，并允许客户端请求临时授权（须本机点允许）。"
               @update:checked="onDraftLanDiscover">局域网探测</n-checkbox>
@@ -242,8 +246,37 @@
               <n-input v-model:value="draftBlacklistInput" size="small" placeholder="输入 IP，回车添加"
                 title="IPv4/IPv6；点上面条目可改，再回车确认。也可在待授权点「拉黑」"
                 @keydown.enter.prevent="commitBlacklistInput" />
-              <div class="settings-bl-tip">点条目编辑，右侧 × 整条删除</div>
+              <div class="settings-bl-tip">点条目编辑，右侧 × 整条删除。只拦 App。</div>
             </div>
+            <n-checkbox :checked="draftPinRotate" :disabled="customPinEnabled"
+              title="默认关。和主界面「固定 PIN」互斥。只换 PIN，长密钥和扫码链接不变，已连接不断开。"
+              @update:checked="onDraftPinRotate">App PIN 周期更换</n-checkbox>
+            <label class="settings-row" title="30–600 秒，默认 30。固定 PIN 开着时这项不可用。">更换间隔（秒）
+              <n-input-number v-model:value="draftPinRotateSec" :min="30" :max="600" :show-button="false"
+                size="small" :disabled="!draftPinRotate || customPinEnabled" />
+            </label>
+            </div>
+            <div v-show="settingsPage === 'web'">
+            <n-checkbox :checked="draftWebExclusive"
+              title="默认关，两个可以同时开。打开后，开网页会停 App 服务，开 App 服务会停网页。"
+              @update:checked="onDraftWebExclusive">兼容模式与 App 互斥</n-checkbox>
+            <n-checkbox :checked="draftShortCode"
+              title="默认关。开后浏览器可只打开 IP 和网页端口，再输入兼容窗口里的 8 位网页短码。不是 App 的 PIN。"
+              @update:checked="onDraftShortCode">允许短码进页</n-checkbox>
+            <n-checkbox :checked="draftShortRotate" :disabled="!draftShortCode"
+              title="默认关。到点只换短码，不踢已经进页的浏览器。"
+              @update:checked="onDraftShortRotate">网页短码周期更换</n-checkbox>
+            <label class="settings-row" title="30–600 秒，默认 180。先打开「允许短码进页」。">短码间隔（秒）
+              <n-input-number v-model:value="draftShortRotateSec" :min="30" :max="600" :show-button="false"
+                size="small" :disabled="!draftShortCode || !draftShortRotate" />
+            </label>
+            <n-checkbox :checked="draftWebBounce"
+              title="默认关。打开后，兼容模式的二维码、复制和浏览器打开的是跳转页，再进局域网。只包内网地址。"
+              @update:checked="onDraftWebBounce">扫码经公网跳转</n-checkbox>
+            <label class="settings-row settings-bounce"
+              title="可只填域名，如 civiccccc.ltd。默认 https，写了 http:// 才用 http。没写路径用 /r.html，写了路径就按你的。">跳转页
+              <n-input v-model:value="draftWebBounceBase" size="small" placeholder="civiccccc.ltd" />
+            </label>
             <div class="settings-bl">
               <div class="settings-bl-title" title="名单内 IP 访问兼容模式网页一律 403；已连上的长连接会被踢掉。和授权黑名单分开。">兼容模式网页黑名单</div>
               <div class="settings-bl-list">
@@ -260,9 +293,10 @@
                 @keydown.enter.prevent="commitWebBlacklistInput" />
               <div class="settings-bl-tip">点条目编辑，右侧 × 整条删除</div>
             </div>
-            <div class="settings-hint">平时请扫码。打开探测后：客户端点设备会进「待授权」，两边先显示同一串核对码，对得上再点允许。授权优先走 TCP。限流/冷却/黑名单防骚扰。默认探测口跟着连接端口。拉黑 App 只拒 App，拉黑网页只拒兼容模式。</div>
+            </div>
+            <div class="settings-hint">平时请扫码。打开探测后：客户端点设备会进「待授权」，两边先显示同一串核对码，对得上再点允许。授权优先走 TCP。限流/冷却/黑名单防骚扰。默认探测口跟着连接端口。拉黑 App 只拒 App，拉黑网页只拒兼容模式。短码和 PIN 不是同一个数。</div>
             <div class="settings-actions">
-              <n-button size="small" title="探测、授权、端口、固定 PIN、记住的连接回到默认。正在运行的服务不中断。"
+              <n-button size="small" title="探测、授权、端口、固定 PIN、跳转页、记住的连接回到默认。正在运行的服务不中断。"
                 @click="resetSettings">恢复默认设置</n-button>
               <n-button size="small" @click="showSettings = false">取消</n-button>
               <n-button type="primary" size="small" @click="saveSettings">保存</n-button>
@@ -283,6 +317,8 @@
           <n-button type="primary" size="small" class="web-go" @click="toggleWebBridge">{{ webPowerLabel }}</n-button>
           <n-button v-if="webWay === 'C'" size="small" class="web-go web-side" @click="revealWebCa">根证书</n-button>
           <div class="web-state">{{ webState }}</div>
+          <button v-if="webShortText" type="button" class="web-short" title="点击复制网页短码"
+            @click="copyWebShort">{{ webShortText }}</button>
           <div class="web-actions">
             <n-button size="small" @click="copyWebLink">复制链接</n-button>
             <n-button size="small" @click="openWebLink">浏览器</n-button>
@@ -290,7 +326,7 @@
           </div>
           <div class="web-hint">用二维码打开，不要手打地址。点「发送」或 Ctrl+Enter 按「发到」规则投送。A / B / C 同时只开一档。设置里可开与 App 互斥。</div>
           <img v-if="webQr" class="web-qr" :src="webQr" alt="兼容模式二维码" />
-          <div v-else class="web-qr web-qr--empty">未启动。ts:// 不受影响。</div>
+          <div v-else class="web-qr web-qr--empty">{{ webQrEmpty }}</div>
         </n-card>
       </n-modal>
       <n-modal v-model:show="showHelp">
@@ -494,7 +530,16 @@ const draftBlacklistEditing = ref("");
 const draftBlacklistVisible = computed(() =>
   draftBlacklistItems.value.filter((ip) => ip !== draftBlacklistEditing.value)
 );
+const settingsPage = ref("general");
 const draftWebExclusive = ref(settings.getWebAppExclusive());
+const draftWebBounce = ref(settings.getWebBounceEnabled());
+const draftWebBounceBase = ref(settings.getWebBounceBase());
+const draftPinRotate = ref(settings.getAppPinRotate());
+const draftPinRotateSec = ref(settings.getAppPinRotateSec());
+const draftShortCode = ref(settings.getWebShortCodeEnabled());
+const draftShortRotate = ref(settings.getWebShortCodeRotate());
+const draftShortRotateSec = ref(settings.getWebShortCodeRotateSec());
+const webShortText = ref("");
 const draftWebBlacklistItems = ref([]);
 const draftWebBlacklistInput = ref("");
 const draftWebBlacklistEditing = ref("");
@@ -594,6 +639,30 @@ const onDraftWebExclusive = (checked) => {
   draftWebExclusive.value = !!checked;
 };
 
+const onDraftWebBounce = (checked) => {
+  draftWebBounce.value = !!checked;
+};
+
+const onDraftPinRotate = (checked) => {
+  if (checked && customPinEnabled.value) {
+    window.$message && window.$message.error("固定 PIN 开着时不能周期更换");
+    draftPinRotate.value = false;
+    return;
+  }
+  draftPinRotate.value = !!checked;
+};
+
+const onDraftShortCode = (checked) => {
+  draftShortCode.value = !!checked;
+  if (!checked) {
+    draftShortRotate.value = false;
+  }
+};
+
+const onDraftShortRotate = (checked) => {
+  draftShortRotate.value = !!checked && draftShortCode.value;
+};
+
 const onDraftLanDiscover = (checked) => {
   draftLanDiscover.value = !!checked;
 };
@@ -614,7 +683,15 @@ const onDraftLanFollow = (checked) => {
 };
 
 const openSettings = () => {
+  settingsPage.value = "general";
   draftWebExclusive.value = settings.getWebAppExclusive();
+  draftWebBounce.value = settings.getWebBounceEnabled();
+  draftWebBounceBase.value = settings.getWebBounceBase();
+  draftPinRotate.value = settings.getAppPinRotate() && !customPinEnabled.value;
+  draftPinRotateSec.value = settings.getAppPinRotateSec();
+  draftShortCode.value = settings.getWebShortCodeEnabled();
+  draftShortRotate.value = settings.getWebShortCodeRotate();
+  draftShortRotateSec.value = settings.getWebShortCodeRotateSec();
   draftLanDiscover.value = settings.getLanDiscover();
   draftLanPause.value = settings.getLanDiscoverPause();
   draftLanAnnounce.value = settings.getLanDiscoverAnnounce();
@@ -708,6 +785,29 @@ function removeWebBlacklistItem(ip) {
 }
 
 const saveSettings = () => {
+  const bounceBase = settings.expandWebBounceBase(draftWebBounceBase.value);
+  if (bounceBase == null) {
+    window.$message && window.$message.error("跳转页地址无效");
+    return;
+  }
+  if (draftWebBounce.value && !bounceBase) {
+    window.$message && window.$message.error("请填写跳转页地址");
+    return;
+  }
+  const pinSec = Number(draftPinRotateSec.value);
+  if (draftPinRotate.value && (!Number.isInteger(pinSec) || pinSec < 30 || pinSec > 600)) {
+    window.$message && window.$message.error("PIN 更换间隔须为 30–600 秒");
+    return;
+  }
+  const shortSec = Number(draftShortRotateSec.value);
+  if (draftShortCode.value && draftShortRotate.value && (!Number.isInteger(shortSec) || shortSec < 30 || shortSec > 600)) {
+    window.$message && window.$message.error("短码间隔须为 30–600 秒");
+    return;
+  }
+  if (draftPinRotate.value && customPinEnabled.value) {
+    draftPinRotate.value = false;
+    window.$message && window.$message.info("固定 PIN 开着，已关掉 PIN 周期更换");
+  }
   const portN = Number(draftLanPort.value);
   if (!draftLanFollow.value && (!Number.isFinite(portN) || portN < 1 || portN > 65535)) {
     window.$message && window.$message.error("探测端口须为 1–65535");
@@ -715,6 +815,22 @@ const saveSettings = () => {
   }
   const turnExclusive = !!draftWebExclusive.value && !settings.getWebAppExclusive();
   settings.setWebAppExclusive(!!draftWebExclusive.value);
+  const storedBounce = settings.setWebBounceBase(bounceBase);
+  if (storedBounce === false) {
+    window.$message && window.$message.error("跳转页地址无效");
+    return;
+  }
+  draftWebBounceBase.value = storedBounce || "";
+  settings.setWebBounceEnabled(!!draftWebBounce.value && !!storedBounce);
+  settings.setAppPinRotate(!!draftPinRotate.value);
+  if (Number.isInteger(pinSec)) {
+    settings.setAppPinRotateSec(pinSec);
+  }
+  settings.setWebShortCodeEnabled(!!draftShortCode.value);
+  settings.setWebShortCodeRotate(!!draftShortCode.value && !!draftShortRotate.value);
+  if (Number.isInteger(shortSec)) {
+    settings.setWebShortCodeRotateSec(shortSec);
+  }
   settings.setLanDiscoverAnnounce(!!draftLanAnnounce.value);
   settings.setLanDiscoverPortFollow(!!draftLanFollow.value);
   if (!draftLanFollow.value && !settings.setLanDiscoverPort(portN) && draftLanDiscover.value) {
@@ -768,6 +884,7 @@ const saveSettings = () => {
   }
   showSettings.value = false;
   pushLanState();
+  refreshWebUi();
   window.$message && window.$message.success("设置已保存并生效");
 };
 
@@ -775,7 +892,7 @@ const resetSettings = () => {
   if (typeof window.resetTextsendSettings !== "function") {
     return;
   }
-  if (!window.confirm("探测、授权、端口、固定 PIN、记住的连接都会回到默认。正在运行的服务不中断，端口下次启动再生效。")) {
+  if (!window.confirm("探测、授权、端口、固定 PIN、跳转页、记住的连接都会回到默认。正在运行的服务不中断，端口下次启动再生效。")) {
     return;
   }
   window.resetTextsendSettings();
@@ -793,6 +910,7 @@ const resetSettings = () => {
   tsStore.setPortNumberValue(settings.getSavedListenPort());
   showSettings.value = false;
   pushLanState();
+  refreshWebUi();
   window.$message && window.$message.success("已恢复默认设置");
 };
 
@@ -1152,6 +1270,8 @@ const webWay = ref("B");
 const webPort = ref(54301);
 const webRunning = ref(false);
 const webUrl = ref("");
+const webQrNote = ref("");
+const webViaBounce = ref(false);
 const webQr = ref("");
 const webListeners = ref(0);
 const webHosts = ref([]);
@@ -1462,10 +1582,16 @@ const webState = computed(() => {
     return "当前在跑 " + active + "（:" + port + "）。在此启动会关掉它。";
   }
   if (!webUrl.value) {
+    if (webQrNote.value) {
+      return webQrNote.value;
+    }
     return "网页 " + active + "  0.0.0.0:" + port + "  ·  会话已过期";
   }
-  return "网页 " + active + "  0.0.0.0:" + port + "  ·  浏览器 " + webListeners.value;
+  const via = webViaBounce.value ? "  ·  二维码经跳转页" : "";
+  return "网页 " + active + "  0.0.0.0:" + port + "  ·  浏览器 " + webListeners.value + via;
 });
+
+const webQrEmpty = computed(() => webQrNote.value || "未启动。ts:// 不受影响。");
 
 const onWebPort = (value) => {
   const n = Number(value);
@@ -1494,7 +1620,21 @@ const refreshWebUi = () => {
     return;
   }
   const host = tsStore.ipAddr || "127.0.0.1";
-  const url = running && typeof window.webBridgePageUrl === "function" ? (window.webBridgePageUrl(host) || "") : "";
+  const lan = running && typeof window.webBridgePageUrl === "function" ? (window.webBridgePageUrl(host) || "") : "";
+  let url = lan;
+  let note = "";
+  if (lan && typeof window.webBouncePageUrl === "function") {
+    const bounced = window.webBouncePageUrl(host) || "";
+    if (bounced) {
+      url = bounced;
+    } else {
+      url = "";
+      note = (typeof window.webBounceBlocked === "function" && window.webBounceBlocked()) || "跳转页地址无效";
+    }
+  }
+  webQrNote.value = note;
+  webViaBounce.value = !!(lan && url && url !== lan);
+  webShortText.value = typeof window.webShortCodeText === "function" ? (window.webShortCodeText() || "") : "";
   if (url !== webUrl.value) {
     webUrl.value = url;
     webQr.value = "";
@@ -1581,6 +1721,18 @@ const toggleWebBridge = async () => {
   refreshWebUi();
 };
 
+const copyWebShort = () => {
+  const text = webShortText.value || "";
+  const m = text.match(/\d{8}/);
+  if (!m) {
+    return;
+  }
+  if (typeof window.copyText === "function") {
+    window.copyText(m[0]);
+  }
+  window.$message && window.$message.success("已复制网页短码");
+};
+
 const copyWebLink = () => {
   if (!webUrl.value) {
     window.$message && window.$message.info("先启动，再复制链接");
@@ -1630,6 +1782,16 @@ const refreshWeb = () => {
 
 const pollFile = () => {
   refreshWebUi();
+  if (mbStore.isServerStart && typeof window.getPin === "function") {
+    const pin = window.getPin() || "";
+    if (pin && pin !== qrStore.pin) {
+      qrStore.setPin(pin);
+    }
+    const left = typeof window.getPinRemainSec === "function" ? Number(window.getPinRemainSec()) : -1;
+    qrStore.setPinRemain(Number.isFinite(left) ? left : -1);
+  } else if (qrStore.pinRemain !== -1) {
+    qrStore.setPinRemain(-1);
+  }
   if (typeof window.getFileStat !== "function") {
     return;
   }
@@ -1950,7 +2112,7 @@ const helpText = `TextSend uTools  ·  局域网即时投送  ·  ${mbStore.vers
 · 「清空」：清掉待发列表，不影响正在传的。
 · 「切换」：服务端 / 客户端。发送只用顶栏「发送」。客户端粘贴 ts:// 后点「连接」。
 · 「在线」：待授权、App 和浏览器在同一张列表。先对核对码，再允许 / 拒绝 / 拉黑。对话框打开时 Alt+Y 允许、Alt+N 拒绝、Alt+B 拉黑、Alt+K 踢下线，↑↓ 换蓝框那一台。客户端再点同一台设备取消申请。
-· 「设置」：探测、主动广播、探测口跟随连接口、限流、冷却、授权黑名单、兼容模式网页黑名单、与 App 互斥、右键启动人数。
+· 「设置」：探测、主动广播、探测口跟随连接口、限流、冷却、授权黑名单、兼容模式网页黑名单、与 App 互斥、扫码经公网跳转、右键启动人数。跳转页可只填域名，默认 https，没写路径用 /r.html。
 · 顶栏「帮助」：本页。「关于」：版本和手机端下载。
 · 顶栏「兼容模式」：给浏览器。A 明文、B 加密、C 证书，端口默认 54301，和 ts:// 的 54300 分开，同时只开一档。切档再点「切换到 X」会关掉当前档。C 可下根证书。点「发送」或 Ctrl+Enter 按「发到」规则投送。
 
@@ -1964,7 +2126,7 @@ const helpText = `TextSend uTools  ·  局域网即时投送  ·  ${mbStore.vers
 
 —— 在线 / 设置 ——
 · 顶栏点「在线」打开对话框，再允许 / 拒绝 / 拉黑，或踢下线。
-· 「设置」：右键启动上限、授权限流（默认 3 次/分·IP）、拒绝冷却（默认 10 秒）、授权黑名单、兼容模式网页黑名单、与 App 互斥（默认关）。
+· 「设置」：右键启动上限、授权限流（默认 3 次/分·IP）、拒绝冷却（默认 10 秒）、授权黑名单、兼容模式网页黑名单、与 App 互斥（默认关）、扫码经公网跳转（默认关）。
 
 —— 左键 / 右键不一样 ——
 · 「启动」左键最多 1 人；右键最多 N 人（N 在设置，默认 7）。
@@ -2087,6 +2249,20 @@ try {
 
 .web-side {
   margin-top: 8px;
+}
+
+.web-short {
+  display: block;
+  width: 100%;
+  margin: 6px 0 0;
+  padding: 6px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--ts-accent, #18a058);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  cursor: pointer;
 }
 
 .web-state {
@@ -2694,6 +2870,11 @@ try {
 
 .settings-row :deep(.n-input-number) {
   width: 88px;
+}
+
+.settings-bounce :deep(.n-input) {
+  flex: 1;
+  min-width: 0;
 }
 
 .settings-bl-title {

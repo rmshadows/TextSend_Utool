@@ -7,6 +7,7 @@ export const useQrStore = defineStore('Qr', {
         return {
             qrImgSrc: DEFAULT_PLACEHOLDER,
             pin: "",
+            pinRemain: -1,
             pskB64: "",
             qrGen: 0,
             lastQrUri: "",
@@ -21,11 +22,15 @@ export const useQrStore = defineStore('Qr', {
             console.log("setQrImgDefaultValue: Reset二维码图片 => " + DEFAULT_PLACEHOLDER);
             this.qrImgSrc = DEFAULT_PLACEHOLDER;
             this.pin = "";
+            this.pinRemain = -1;
             this.pskB64 = "";
             this.lastQrUri = "";
         },
         setPin(pin) {
             this.pin = pin || "";
+        },
+        setPinRemain(sec) {
+            this.pinRemain = Number.isFinite(sec) ? sec : -1;
         },
         setPsk(pskB64) {
             this.pskB64 = pskB64 || "";

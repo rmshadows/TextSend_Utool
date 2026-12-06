@@ -6,6 +6,7 @@
  */
 const profile = require("./profile");
 const webBridge = require("./webbridge/server");
+const webBounce = require("./webBounce");
 
 function getSendTarget() {
     const v = utools.dbStorage.getItem("textsend.sendTarget");
@@ -47,6 +48,126 @@ function setWebAppExclusive(on) {
     } else {
         utools.dbStorage.removeItem("textsend.webAppExclusive");
     }
+}
+
+function isWebBounceEnabled() {
+    const v = utools.dbStorage.getItem("textsend.webBounce");
+    return v === true || v === 1 || v === "1" || v === "true";
+}
+
+function setWebBounceEnabled(on) {
+    if (on) {
+        utools.dbStorage.setItem("textsend.webBounce", 1);
+    } else {
+        utools.dbStorage.removeItem("textsend.webBounce");
+    }
+}
+
+function getWebBounceBase() {
+    const v = utools.dbStorage.getItem("textsend.webBounceBase");
+    return typeof v === "string" ? v : "";
+}
+
+// 存补全后的地址。写不出来返回 false，空串表示清掉。
+function setWebBounceBase(raw) {
+    const expanded = webBounce.expandBase(raw);
+    if (expanded == null) {
+        return false;
+    }
+    if (expanded) {
+        utools.dbStorage.setItem("textsend.webBounceBase", expanded);
+    } else {
+        utools.dbStorage.removeItem("textsend.webBounceBase");
+    }
+    return expanded;
+}
+
+function bounceForQr(lanPageUrl) {
+    return webBounce.forQr(isWebBounceEnabled(), getWebBounceBase(), lanPageUrl);
+}
+
+function flagOn(key) {
+    const v = utools.dbStorage.getItem(key);
+    return v === true || v === 1 || v === "1" || v === "true";
+}
+
+function setFlag(key, on) {
+    if (on) {
+        utools.dbStorage.setItem(key, 1);
+    } else {
+        utools.dbStorage.removeItem(key);
+    }
+}
+
+function boundedInt(raw, fallback, min, max) {
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < min || n > max) {
+        return fallback;
+    }
+    return n;
+}
+
+function isWebShortCodeEnabled() {
+    return flagOn("textsend.webShortCode");
+}
+
+function setWebShortCodeEnabled(on) {
+    setFlag("textsend.webShortCode", !!on);
+}
+
+function isWebShortCodeRotateSaved() {
+    return flagOn("textsend.webShortCodeRotate");
+}
+
+function isWebShortCodeRotate() {
+    return isWebShortCodeEnabled() && isWebShortCodeRotateSaved();
+}
+
+function setWebShortCodeRotate(on) {
+    setFlag("textsend.webShortCodeRotate", !!on);
+}
+
+function getWebShortCodeRotateSec() {
+    return boundedInt(utools.dbStorage.getItem("textsend.webShortCodeRotateSec"), 180, 30, 600);
+}
+
+function setWebShortCodeRotateSec(sec) {
+    const n = boundedInt(sec, 0, 30, 600);
+    if (!n) {
+        return false;
+    }
+    utools.dbStorage.setItem("textsend.webShortCodeRotateSec", n);
+    return true;
+}
+
+function isCustomPinOn() {
+    const v = utools.dbStorage.getItem("textsend.customPinEnabled");
+    return v === true || v === 1 || v === "1" || v === "true";
+}
+
+function isAppPinRotateSaved() {
+    return flagOn("textsend.appPinRotate");
+}
+
+function isAppPinRotate() {
+    return isAppPinRotateSaved() && !isCustomPinOn();
+}
+
+function setAppPinRotate(on) {
+    setFlag("textsend.appPinRotate", !!on && !isCustomPinOn());
+}
+
+function getAppPinRotateSec() {
+    return boundedInt(utools.dbStorage.getItem("textsend.appPinRotateSec"), 30, 30, 600);
+}
+
+function setAppPinRotateSec(sec) {
+    const n = boundedInt(sec, 0, 30, 600);
+    if (!n) {
+        return false;
+    }
+    utools.dbStorage.setItem("textsend.appPinRotateSec", n);
+    return true;
 }
 
 function readWebBlacklist() {
@@ -148,6 +269,13 @@ function resetDefaults() {
     utools.dbStorage.setItem("textsend.sendTarget", "all");
     utools.dbStorage.removeItem("textsend.webAppExclusive");
     utools.dbStorage.setItem("textsend.webBlacklist", "");
+    utools.dbStorage.removeItem("textsend.webBounce");
+    utools.dbStorage.removeItem("textsend.webBounceBase");
+    utools.dbStorage.removeItem("textsend.webShortCode");
+    utools.dbStorage.removeItem("textsend.webShortCodeRotate");
+    utools.dbStorage.setItem("textsend.webShortCodeRotateSec", 180);
+    utools.dbStorage.removeItem("textsend.appPinRotate");
+    utools.dbStorage.setItem("textsend.appPinRotateSec", 30);
 }
 
 module.exports = {
@@ -157,6 +285,23 @@ module.exports = {
     setSendTargetIndex,
     getWebAppExclusive,
     setWebAppExclusive,
+    isWebBounceEnabled,
+    setWebBounceEnabled,
+    getWebBounceBase,
+    setWebBounceBase,
+    bounceForQr,
+    isWebShortCodeEnabled,
+    setWebShortCodeEnabled,
+    isWebShortCodeRotateSaved,
+    isWebShortCodeRotate,
+    setWebShortCodeRotate,
+    getWebShortCodeRotateSec,
+    setWebShortCodeRotateSec,
+    isAppPinRotateSaved,
+    isAppPinRotate,
+    setAppPinRotate,
+    getAppPinRotateSec,
+    setAppPinRotateSec,
     readWebBlacklist,
     writeWebBlacklist,
     getWebBlacklistText,

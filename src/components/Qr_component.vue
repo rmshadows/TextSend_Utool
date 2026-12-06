@@ -10,7 +10,7 @@
       />
       <div v-if="pinText" class="qr-meta">
         <button type="button" class="pin" title="点复制短连接串，右键只复制 PIN"
-          @click="copyPinUri" @contextmenu.prevent="copyPinOnly">PIN {{ pinText }}</button>
+          @click="copyPinUri" @contextmenu.prevent="copyPinOnly">PIN {{ pinText }}<span v-if="pinRemain >= 0"> {{ pinRemain }}s</span></button>
         <span v-if="showClientCount" class="count">{{ clientCountLabel }}</span>
       </div>
     </div>
@@ -45,6 +45,7 @@ function resolveQrSrc(raw) {
 
 const qrImgSrc = computed(() => resolveQrSrc(qrStore.qrImgSrc));
 const pinText = computed(() => qrStore.pin);
+const pinRemain = computed(() => Number(qrStore.pinRemain));
 const hasQr = computed(() => {
   const src = String(qrStore.qrImgSrc || "");
   return !!qrStore.pskB64 && src && !src.includes("favicon");

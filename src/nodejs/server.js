@@ -27,6 +27,23 @@ function listenFailMessage(err, port) {
     return msg ? ("服务启动失败：" + msg) : "服务启动失败。";
 }
 
+let pinTimer = null;
+
+function ensurePinTimer() {
+    if (pinTimer) {
+        return;
+    }
+    pinTimer = setInterval(() => {
+        const s = profile.currentServer;
+        if (s && s.running && typeof s.rotatePinIfDue === "function") {
+            s.rotatePinIfDue();
+        }
+    }, 1000);
+    if (pinTimer.unref) {
+        pinTimer.unref();
+    }
+}
+
 function createTsServer(port, maxConnections = 1, customEnabled = false, customPin = "") {
     closeAllServers();
     profile.startStatus = 0;
@@ -37,6 +54,7 @@ function createTsServer(port, maxConnections = 1, customEnabled = false, customP
         customPin: String(customPin || ""),
     });
     profile.currentServer = server;
+    ensurePinTimer();
     server.listen().then(() => {
         profile.startStatus = 1;
         profile.startError = "";

@@ -40,4 +40,18 @@ function forSession(customEnabled, customPin) {
     return generate();
 }
 
-module.exports = { generate, forSession, isValidPin };
+function randomPin() {
+    let pin = "";
+    for (let i = 0; i < C.PIN_LEN; i++) {
+        pin += String(crypto.randomInt(10));
+    }
+    return pin;
+}
+
+// 只换 PIN。PSK 复制一份，已连接的那份对象不变。
+function withRotatedPin(material) {
+    const psk = Buffer.from(material.psk);
+    return buildMaterial(psk, randomPin());
+}
+
+module.exports = { generate, forSession, isValidPin, withRotatedPin };

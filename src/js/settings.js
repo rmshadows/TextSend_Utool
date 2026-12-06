@@ -257,6 +257,96 @@ export function setWebAppExclusive(v) {
     }
 }
 
+export function getWebBounceEnabled() {
+    if (typeof window.getWebBounceEnabled === "function") {
+        return !!window.getWebBounceEnabled();
+    }
+    return false;
+}
+
+export function setWebBounceEnabled(v) {
+    if (typeof window.setWebBounceEnabled === "function") {
+        window.setWebBounceEnabled(!!v);
+    }
+}
+
+export function getWebBounceBase() {
+    if (typeof window.getWebBounceBase === "function") {
+        return String(window.getWebBounceBase() || "");
+    }
+    return "";
+}
+
+export function setWebBounceBase(raw) {
+    if (typeof window.setWebBounceBase === "function") {
+        return window.setWebBounceBase(raw);
+    }
+    return String(raw || "").trim();
+}
+
+// null 表示写不出来；空串表示没填。
+export function expandWebBounceBase(raw) {
+    if (typeof window.expandWebBounceBase === "function") {
+        const v = window.expandWebBounceBase(raw);
+        return v == null ? null : String(v);
+    }
+    return String(raw || "").trim();
+}
+
+export function getWebShortCodeEnabled() {
+    return typeof window.getWebShortCodeEnabled === "function" && !!window.getWebShortCodeEnabled();
+}
+
+export function setWebShortCodeEnabled(v) {
+    if (typeof window.setWebShortCodeEnabled === "function") {
+        window.setWebShortCodeEnabled(!!v);
+    }
+}
+
+export function getWebShortCodeRotate() {
+    return typeof window.getWebShortCodeRotate === "function" && !!window.getWebShortCodeRotate();
+}
+
+export function setWebShortCodeRotate(v) {
+    if (typeof window.setWebShortCodeRotate === "function") {
+        window.setWebShortCodeRotate(!!v);
+    }
+}
+
+export function getWebShortCodeRotateSec() {
+    const n = typeof window.getWebShortCodeRotateSec === "function" ? Number(window.getWebShortCodeRotateSec()) : 180;
+    return Number.isInteger(n) && n >= 30 && n <= 600 ? n : 180;
+}
+
+export function setWebShortCodeRotateSec(sec) {
+    if (typeof window.setWebShortCodeRotateSec === "function") {
+        return !!window.setWebShortCodeRotateSec(sec);
+    }
+    return false;
+}
+
+export function getAppPinRotate() {
+    return typeof window.getAppPinRotate === "function" && !!window.getAppPinRotate();
+}
+
+export function setAppPinRotate(v) {
+    if (typeof window.setAppPinRotate === "function") {
+        window.setAppPinRotate(!!v);
+    }
+}
+
+export function getAppPinRotateSec() {
+    const n = typeof window.getAppPinRotateSec === "function" ? Number(window.getAppPinRotateSec()) : 30;
+    return Number.isInteger(n) && n >= 30 && n <= 600 ? n : 30;
+}
+
+export function setAppPinRotateSec(sec) {
+    if (typeof window.setAppPinRotateSec === "function") {
+        return !!window.setAppPinRotateSec(sec);
+    }
+    return false;
+}
+
 export function getWebBlacklistText() {
     if (typeof window.getWebBlacklistText === "function") {
         return String(window.getWebBlacklistText() || "");

@@ -51,6 +51,7 @@ class TsServer {
         this.onFileIo = onFileIo || null;
         const opts = pinOpts || {};
         this.material = Pairing.forSession(!!opts.customEnabled, opts.customPin || "");
+        this.materialAt = Date.now();
         this.peers = [];
         this.limiter = new AuthLimiter();
         this.server = null;
@@ -294,6 +295,48 @@ class TsServer {
             }
         }
         return sent;
+    }
+
+    /** 只换 PIN。新连接用新 PIN，已连接的 peer 仍拿旧对象。 */
+    rotatePinIfDue() {
+        if (!this.running || !this.material) {
+            return false;
+        }
+        let prefs;
+        try {
+            prefs = require("../sendPrefs");
+        } catch (e) {
+            return false;
+        }
+        if (!prefs.isAppPinRotate()) {
+            return false;
+        }
+        const period = Math.max(30, prefs.getAppPinRotateSec()) * 1000;
+        if (Date.now() - this.materialAt < period) {
+            return false;
+        }
+        this.material = Pairing.withRotatedPin(this.material);
+        this.materialAt = Date.now();
+        console.log("Log: PIN 周期更换 PIN=" + this.material.pin + "（PSK 不变）");
+        return true;
+    }
+
+    pinRemainSec() {
+        if (!this.running || !this.material) {
+            return -1;
+        }
+        let prefs;
+        try {
+            prefs = require("../sendPrefs");
+        } catch (e) {
+            return -1;
+        }
+        if (!prefs.isAppPinRotate()) {
+            return -1;
+        }
+        const period = Math.max(30, prefs.getAppPinRotateSec()) * 1000;
+        const left = Math.ceil((this.materialAt + period - Date.now()) / 1000);
+        return Math.max(0, left);
     }
 
     stop() {

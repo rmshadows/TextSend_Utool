@@ -18,6 +18,7 @@ const FileNames = require("../protocol/fileNames");
 const inbox = require("./inbox");
 const outbox = require("./outbox");
 const lanCert = require("./lanCert");
+const webShortCode = require("../webShortCode");
 
 const DEFAULT_PORT = 54301;
 const INFO = "textsend-webbridge-v1";
@@ -42,6 +43,9 @@ const state = {
     clients: [],
     outbound: [],
     timer: null,
+    tickCount: 0,
+    shortCode: null,
+    shortCodeAt: 0,
     hooks: {},
 };
 
@@ -267,26 +271,71 @@ function mint() {
         }
         state.ikm = null;
         state.aesKey = null;
-        return;
+    } else {
+        const material = crypto.randomBytes(32);
+        state.token = null;
+        state.ikm = material;
+        state.aesKey = hkdf.derive(material, Buffer.from(sid, "utf8"), INFO, 32);
     }
-    const material = crypto.randomBytes(32);
-    state.token = null;
-    state.ikm = material;
-    state.aesKey = hkdf.derive(material, Buffer.from(sid, "utf8"), INFO, 32);
+    state.shortCode = webShortCode.newCode();
+    state.shortCodeAt = Date.now();
 }
 
 function ensureTimer() {
     if (state.timer) {
         return;
     }
-    state.timer = setInterval(tick, PING_MS);
+    state.tickCount = 0;
+    state.timer = setInterval(tick, 1000);
     if (state.timer.unref) {
         state.timer.unref();
     }
 }
 
+function shortPrefs() {
+    try {
+        return require("../sendPrefs");
+    } catch (e) {
+        return null;
+    }
+}
+
+function currentShortCode() {
+    const prefs = shortPrefs();
+    if (!prefs || !prefs.isWebShortCodeEnabled() || !hasSession() || !state.shortCode) {
+        return "";
+    }
+    return state.shortCode;
+}
+
+function shortCodeRemainSec() {
+    const prefs = shortPrefs();
+    if (!prefs || !prefs.isWebShortCodeRotate() || !hasSession() || !state.shortCode || !state.shortCodeAt) {
+        return -1;
+    }
+    const period = Math.max(30, prefs.getWebShortCodeRotateSec()) * 1000;
+    return Math.max(0, Math.ceil((state.shortCodeAt + period - Date.now()) / 1000));
+}
+
+function maybeRotateShortCode() {
+    const prefs = shortPrefs();
+    if (!prefs || !prefs.isWebShortCodeRotate() || !hasSession() || !state.shortCode) {
+        return;
+    }
+    const period = Math.max(30, prefs.getWebShortCodeRotateSec()) * 1000;
+    if (Date.now() - state.shortCodeAt >= period) {
+        state.shortCode = webShortCode.newCode();
+        state.shortCodeAt = Date.now();
+    }
+}
+
 function tick() {
     if (!state.server) {
+        return;
+    }
+    maybeRotateShortCode();
+    state.tickCount = (state.tickCount || 0) + 1;
+    if (state.tickCount % 15 !== 0) {
         return;
     }
     if (hasSession() && state.clients.length === 0 && Date.now() - state.touched >= IDLE_MS) {
@@ -313,6 +362,8 @@ function expireSession() {
     }
     state.ikm = null;
     state.outbound = [];
+    state.shortCode = null;
+    state.shortCodeAt = 0;
 }
 
 function dropClients(reason) {
@@ -405,6 +456,8 @@ async function shutdown(clearSession) {
         }
         state.ikm = null;
         state.outbound = [];
+        state.shortCode = null;
+        state.shortCodeAt = 0;
         inbox.discardAll();
         outbox.discardAll();
     }
@@ -464,6 +517,9 @@ async function handle(req, res) {
     }
     if (pathname === "/api/meta") {
         return meta(req, res);
+    }
+    if (pathname === "/api/claim") {
+        return claim(req, res);
     }
     if (pathname === "/api/send") {
         return sendText(req, res);
@@ -533,20 +589,27 @@ function meta(req, res) {
         text(res, 405, "method");
         return;
     }
-    if (!sessionOk(req)) {
+    const url = new URL(req.url || "/", "http://127.0.0.1");
+    const asked = url.searchParams.has("s") || /^bearer\s+/i.test(req.headers.authorization || "");
+    const ok = sessionOk(req);
+    if (asked && !ok) {
         text(res, 401, "session");
         return;
     }
+    const prefs = shortPrefs();
     const obj = {
         v: 1,
-        mode: state.way,
-        encrypt: state.way !== "A",
-        pageVersion: "1",
-        app: appVersion(),
         host: "电脑",
+        shortCodeEnabled: !!(prefs && prefs.isWebShortCodeEnabled() && hasSession()),
     };
-    if (state.way === "A") {
-        obj.warning = WARN;
+    if (ok) {
+        obj.mode = state.way;
+        obj.encrypt = state.way !== "A";
+        obj.pageVersion = "1";
+        obj.app = appVersion();
+        if (state.way === "A") {
+            obj.warning = WARN;
+        }
     }
     const body = Buffer.from(JSON.stringify(obj), "utf8");
     res.writeHead(200, {
@@ -555,6 +618,69 @@ function meta(req, res) {
         "Referrer-Policy": "no-referrer",
     });
     res.end(body);
+}
+
+async function claim(req, res) {
+    if (req.method !== "POST") {
+        text(res, 405, "method");
+        return;
+    }
+    const prefs = shortPrefs();
+    if (!prefs || !prefs.isWebShortCodeEnabled()) {
+        text(res, 404, "disabled");
+        return;
+    }
+    const buf = await readBody(req, 1024);
+    let code = "";
+    try {
+        const obj = JSON.parse(buf.toString("utf8"));
+        code = obj && obj.code != null ? String(obj.code).trim() : "";
+    } catch (e) {
+        text(res, 400, "json");
+        return;
+    }
+    if (!hasSession() || !state.shortCode) {
+        text(res, 503, "nosession");
+        return;
+    }
+    const remote = remoteHost(req);
+    if (!(webShortCode.looksCode(code) && code === state.shortCode)) {
+        if (webShortCode.noteFailAndMaybeBlacklist(remote)) {
+            dropBlacklisted();
+            text(res, 403, "blocked");
+            return;
+        }
+        text(res, 401, "code");
+        return;
+    }
+    const url = claimPageUrl(req);
+    if (!url) {
+        text(res, 503, "nosession");
+        return;
+    }
+    webShortCode.clearFails(remote);
+    touch();
+    const body = Buffer.from(JSON.stringify({ v: 1, url: url }), "utf8");
+    res.writeHead(200, {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+    });
+    res.end(body);
+}
+
+function claimPageUrl(req) {
+    const hdr = req.headers.host ? String(req.headers.host).trim() : "";
+    let h = hdr;
+    if (h.startsWith("[")) {
+        const end = h.indexOf("]");
+        h = end > 1 ? h.slice(1, end) : "";
+    } else {
+        const colon = h.lastIndexOf(":");
+        if (colon > 0) {
+            h = h.slice(0, colon);
+        }
+    }
+    return pageUrl(h || "127.0.0.1");
 }
 
 async function sendText(req, res) {
@@ -1134,6 +1260,8 @@ module.exports = {
     dropBlacklisted,
     caPath,
     pageUrl,
+    currentShortCode,
+    shortCodeRemainSec,
     start,
     stop,
     refreshSession,

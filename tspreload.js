@@ -9,6 +9,7 @@ const lanDiscover = require("./src/nodejs/protocol/lanDiscover");
 const lanAuthGate = require("./src/nodejs/protocol/lanAuthGate");
 const webBridge = require("./src/nodejs/webbridge/server");
 const sendPrefs = require("./src/nodejs/sendPrefs");
+const webBounce = require("./src/nodejs/webBounce");
 const FileNames = require("./src/nodejs/protocol/fileNames");
 const ProtocolC = require("./src/nodejs/protocol/constants");
 const os = require("os");
@@ -139,6 +140,14 @@ window.getPin = function () {
     return s && s.material ? s.material.pin : "";
 };
 
+window.getPinRemainSec = function () {
+    const s = profile.currentServer;
+    if (!s || typeof s.pinRemainSec !== "function") {
+        return -1;
+    }
+    return s.pinRemainSec();
+};
+
 window.getPskB64 = function () {
     const s = profile.currentServer;
     return s && s.material ? s.material.pskB64 : "";
@@ -217,6 +226,9 @@ window.getCustomPinEnabled = function () {
 
 window.setCustomPinEnabled = function (v) {
     utools.dbStorage.setItem("textsend.customPinEnabled", !!v);
+    if (v) {
+        sendPrefs.setAppPinRotate(false);
+    }
 };
 
 window.getCustomPin = function () {
@@ -447,6 +459,89 @@ window.getWebAppExclusive = function () {
 
 window.setWebAppExclusive = function (on) {
     sendPrefs.setWebAppExclusive(!!on);
+};
+
+window.getWebBounceEnabled = function () {
+    return sendPrefs.isWebBounceEnabled();
+};
+
+window.setWebBounceEnabled = function (on) {
+    sendPrefs.setWebBounceEnabled(!!on);
+};
+
+window.getWebBounceBase = function () {
+    return sendPrefs.getWebBounceBase();
+};
+
+// 补全后的地址；写不出来时是 false。
+window.setWebBounceBase = function (raw) {
+    return sendPrefs.setWebBounceBase(raw);
+};
+
+window.expandWebBounceBase = function (raw) {
+    return webBounce.expandBase(raw);
+};
+
+window.webBounceBlocked = function () {
+    if (!sendPrefs.isWebBounceEnabled()) {
+        return "";
+    }
+    return webBounce.validateBase(sendPrefs.getWebBounceBase()) || "";
+};
+
+window.getWebShortCodeEnabled = function () {
+    return sendPrefs.isWebShortCodeEnabled();
+};
+
+window.setWebShortCodeEnabled = function (on) {
+    sendPrefs.setWebShortCodeEnabled(!!on);
+};
+
+window.getWebShortCodeRotate = function () {
+    return sendPrefs.isWebShortCodeRotateSaved();
+};
+
+window.setWebShortCodeRotate = function (on) {
+    sendPrefs.setWebShortCodeRotate(!!on);
+};
+
+window.getWebShortCodeRotateSec = function () {
+    return sendPrefs.getWebShortCodeRotateSec();
+};
+
+window.setWebShortCodeRotateSec = function (sec) {
+    return sendPrefs.setWebShortCodeRotateSec(sec);
+};
+
+window.getAppPinRotate = function () {
+    return sendPrefs.isAppPinRotateSaved();
+};
+
+window.setAppPinRotate = function (on) {
+    sendPrefs.setAppPinRotate(!!on);
+};
+
+window.getAppPinRotateSec = function () {
+    return sendPrefs.getAppPinRotateSec();
+};
+
+window.setAppPinRotateSec = function (sec) {
+    return sendPrefs.setAppPinRotateSec(sec);
+};
+
+window.webShortCodeText = function () {
+    if (!sendPrefs.isWebShortCodeEnabled()) {
+        return "";
+    }
+    const code = webBridge.currentShortCode();
+    if (code) {
+        const left = webBridge.shortCodeRemainSec();
+        return left < 0 ? ("网页短码  " + code) : ("网页短码  " + code + "   " + left + "s");
+    }
+    if (!webBridge.isRunning()) {
+        return "网页短码（启动后显示）";
+    }
+    return webBridge.hasSession() ? "" : "网页短码（会话已过期）";
 };
 
 window.getWebBlacklistText = function () {
@@ -737,6 +832,15 @@ window.stopWebBridge = function () {
 
 window.webBridgePageUrl = function (host) {
     return webBridge.pageUrl(host);
+};
+
+// 跳转开着且基址合法时返回跳转链接；关着返回原链接；基址坏了返回空串。
+window.webBouncePageUrl = function (host) {
+    const lan = webBridge.pageUrl(host);
+    if (!lan) {
+        return "";
+    }
+    return sendPrefs.bounceForQr(lan) || "";
 };
 
 window.webBridgeRunning = function () {
