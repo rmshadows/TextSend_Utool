@@ -337,7 +337,17 @@ export function setAppPinRotate(v) {
 
 export function getAppPinRotateSec() {
     const n = typeof window.getAppPinRotateSec === "function" ? Number(window.getAppPinRotateSec()) : 30;
-    return Number.isInteger(n) && n >= 30 && n <= 600 ? n : 30;
+    return Number.isInteger(n) && n >= 10 && n <= 1800 ? n : 30;
+}
+
+export function getAppPinRotateUnit() {
+    return typeof window.getAppPinRotateUnit === "function" && window.getAppPinRotateUnit() === "min" ? "min" : "sec";
+}
+
+export function setAppPinRotateUnit(unit) {
+    if (typeof window.setAppPinRotateUnit === "function") {
+        window.setAppPinRotateUnit(unit === "min" ? "min" : "sec");
+    }
 }
 
 export function setAppPinRotateSec(sec) {

@@ -529,6 +529,14 @@ window.setAppPinRotateSec = function (sec) {
     return sendPrefs.setAppPinRotateSec(sec);
 };
 
+window.getAppPinRotateUnit = function () {
+    return sendPrefs.getAppPinRotateUnit();
+};
+
+window.setAppPinRotateUnit = function (unit) {
+    sendPrefs.setAppPinRotateUnit(unit);
+};
+
 window.webShortCodeText = function () {
     if (!sendPrefs.isWebShortCodeEnabled()) {
         return "";

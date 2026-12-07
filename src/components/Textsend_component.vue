@@ -251,9 +251,15 @@
             <n-checkbox :checked="draftPinRotate" :disabled="customPinEnabled"
               title="默认关。和主界面「固定 PIN」互斥。只换 PIN，长密钥和扫码链接不变，已连接不断开。"
               @update:checked="onDraftPinRotate">App PIN 周期更换</n-checkbox>
-            <label class="settings-row" title="30–600 秒，默认 30。固定 PIN 开着时这项不可用。">更换间隔（秒）
-              <n-input-number v-model:value="draftPinRotateSec" :min="30" :max="600" :show-button="false"
-                size="small" :disabled="!draftPinRotate || customPinEnabled" />
+            <label class="settings-row" title="秒：10–1800。分钟：1–30 的整数。不足 1 分钟请用秒。默认 30 秒。固定 PIN 开着时这项不可用。">更换间隔
+              <span class="pin-unit">
+                <n-input-number v-model:value="draftPinRotateAmount" :show-button="false" size="small"
+                  :disabled="!draftPinRotate || customPinEnabled" />
+                <button type="button" class="web-chip" :class="{ on: draftPinUnit === 'sec' }"
+                  :disabled="!draftPinRotate || customPinEnabled" @click="setPinUnit('sec')">秒</button>
+                <button type="button" class="web-chip" :class="{ on: draftPinUnit === 'min' }"
+                  :disabled="!draftPinRotate || customPinEnabled" @click="setPinUnit('min')">分钟</button>
+              </span>
             </label>
             </div>
             <div v-show="settingsPage === 'web'">
@@ -535,7 +541,17 @@ const draftWebExclusive = ref(settings.getWebAppExclusive());
 const draftWebBounce = ref(settings.getWebBounceEnabled());
 const draftWebBounceBase = ref(settings.getWebBounceBase());
 const draftPinRotate = ref(settings.getAppPinRotate());
-const draftPinRotateSec = ref(settings.getAppPinRotateSec());
+function readPinRotateDraft() {
+  const sec = settings.getAppPinRotateSec();
+  const unit = settings.getAppPinRotateUnit();
+  if (unit === "min" && sec >= 60 && sec % 60 === 0) {
+    return { amount: sec / 60, unit: "min" };
+  }
+  return { amount: sec, unit: "sec" };
+}
+const pinDraft0 = readPinRotateDraft();
+const draftPinRotateAmount = ref(pinDraft0.amount);
+const draftPinUnit = ref(pinDraft0.unit);
 const draftShortCode = ref(settings.getWebShortCodeEnabled());
 const draftShortRotate = ref(settings.getWebShortCodeRotate());
 const draftShortRotateSec = ref(settings.getWebShortCodeRotateSec());
@@ -652,6 +668,61 @@ const onDraftPinRotate = (checked) => {
   draftPinRotate.value = !!checked;
 };
 
+function pinRotateError(amount, minutes) {
+  if (!Number.isInteger(amount)) {
+    return "请填写整数间隔";
+  }
+  if (minutes) {
+    if (amount < 1) {
+      return "间隔最低 1 分钟，不足 1 分钟请改用秒";
+    }
+    if (amount > 30) {
+      return "间隔最高 30 分钟";
+    }
+    return "";
+  }
+  if (amount < 10) {
+    return "间隔最低 10 秒";
+  }
+  if (amount > 1800) {
+    return "间隔最高 30 分钟（1800 秒）";
+  }
+  return "";
+}
+
+function setPinUnit(next) {
+  if (next === draftPinUnit.value) {
+    return;
+  }
+  const n = Number(draftPinRotateAmount.value);
+  if (!Number.isInteger(n)) {
+    window.$message && window.$message.error("请先填写整数");
+    return;
+  }
+  if (draftPinUnit.value === "sec" && next === "min") {
+    if (n < 60) {
+      window.$message && window.$message.error("不足 1 分钟，请继续用秒（最低 10 秒）");
+      return;
+    }
+    if (n % 60 !== 0) {
+      window.$message && window.$message.error("换成分钟须是整分");
+      return;
+    }
+    if (n / 60 > 30) {
+      window.$message && window.$message.error("间隔最高 30 分钟");
+      return;
+    }
+    draftPinRotateAmount.value = n / 60;
+  } else if (draftPinUnit.value === "min" && next === "sec") {
+    if (n < 1 || n > 30) {
+      window.$message && window.$message.error("分钟须为 1–30 的整数");
+      return;
+    }
+    draftPinRotateAmount.value = n * 60;
+  }
+  draftPinUnit.value = next;
+}
+
 const onDraftShortCode = (checked) => {
   draftShortCode.value = !!checked;
   if (!checked) {
@@ -688,7 +759,9 @@ const openSettings = () => {
   draftWebBounce.value = settings.getWebBounceEnabled();
   draftWebBounceBase.value = settings.getWebBounceBase();
   draftPinRotate.value = settings.getAppPinRotate() && !customPinEnabled.value;
-  draftPinRotateSec.value = settings.getAppPinRotateSec();
+  const pinDraft = readPinRotateDraft();
+  draftPinRotateAmount.value = pinDraft.amount;
+  draftPinUnit.value = pinDraft.unit;
   draftShortCode.value = settings.getWebShortCodeEnabled();
   draftShortRotate.value = settings.getWebShortCodeRotate();
   draftShortRotateSec.value = settings.getWebShortCodeRotateSec();
@@ -794,11 +867,15 @@ const saveSettings = () => {
     window.$message && window.$message.error("请填写跳转页地址");
     return;
   }
-  const pinSec = Number(draftPinRotateSec.value);
-  if (draftPinRotate.value && (!Number.isInteger(pinSec) || pinSec < 30 || pinSec > 600)) {
-    window.$message && window.$message.error("PIN 更换间隔须为 30–600 秒");
+  const pinRaw = draftPinRotateAmount.value;
+  const pinAmount = pinRaw == null || pinRaw === "" ? NaN : Number(pinRaw);
+  const pinMinutes = draftPinUnit.value === "min";
+  const pinWhy = pinRotateError(pinAmount, pinMinutes);
+  if (pinWhy) {
+    window.$message && window.$message.error(pinWhy);
     return;
   }
+  const pinSec = pinMinutes ? pinAmount * 60 : pinAmount;
   const shortSec = Number(draftShortRotateSec.value);
   if (draftShortCode.value && draftShortRotate.value && (!Number.isInteger(shortSec) || shortSec < 30 || shortSec > 600)) {
     window.$message && window.$message.error("短码间隔须为 30–600 秒");
@@ -823,9 +900,11 @@ const saveSettings = () => {
   draftWebBounceBase.value = storedBounce || "";
   settings.setWebBounceEnabled(!!draftWebBounce.value && !!storedBounce);
   settings.setAppPinRotate(!!draftPinRotate.value);
-  if (Number.isInteger(pinSec)) {
-    settings.setAppPinRotateSec(pinSec);
+  if (!settings.setAppPinRotateSec(pinSec)) {
+    window.$message && window.$message.error("间隔须为 10–1800 秒");
+    return;
   }
+  settings.setAppPinRotateUnit(pinMinutes ? "min" : "sec");
   settings.setWebShortCodeEnabled(!!draftShortCode.value);
   settings.setWebShortCodeRotate(!!draftShortCode.value && !!draftShortRotate.value);
   if (Number.isInteger(shortSec)) {
@@ -2229,6 +2308,28 @@ try {
 .web-chip.on {
   background: var(--ts-accent);
   color: #fff;
+}
+
+.pin-unit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pin-unit .web-chip {
+  flex: none;
+  width: 44px;
+  height: 28px;
+  padding: 0;
+}
+
+.pin-unit .web-chip:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.pin-unit :deep(.n-input-number) {
+  width: 88px;
 }
 
 .web-hint {

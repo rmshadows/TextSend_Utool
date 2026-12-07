@@ -311,7 +311,7 @@ class TsServer {
         if (!prefs.isAppPinRotate()) {
             return false;
         }
-        const period = Math.max(30, prefs.getAppPinRotateSec()) * 1000;
+        const period = Math.max(10, prefs.getAppPinRotateSec()) * 1000;
         if (Date.now() - this.materialAt < period) {
             return false;
         }
@@ -334,7 +334,7 @@ class TsServer {
         if (!prefs.isAppPinRotate()) {
             return -1;
         }
-        const period = Math.max(30, prefs.getAppPinRotateSec()) * 1000;
+        const period = Math.max(10, prefs.getAppPinRotateSec()) * 1000;
         const left = Math.ceil((this.materialAt + period - Date.now()) / 1000);
         return Math.max(0, left);
     }
