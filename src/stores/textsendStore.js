@@ -30,7 +30,7 @@ export const useTextsendStore = defineStore('textsend', {
                 if (mbStore.isConnected) {
                     return "请输入要发送的文字";
                 } else {
-                    return "粘贴 ts:// 或 IP/kPIN，端口可省略（默认 54300），例如 192.168.31.1/k38492017";
+                    return "粘贴 ts:// 或 IP/kPIN，端口可省略（默认 54300），例如 192.168.1.8/k38492017";
                 }
             }
         },

@@ -513,6 +513,22 @@ window.setWebShortCodeRotateSec = function (sec) {
     return sendPrefs.setWebShortCodeRotateSec(sec);
 };
 
+window.getWebShortCodeRotateUnit = function () {
+    return sendPrefs.getWebShortCodeRotateUnit();
+};
+
+window.setWebShortCodeRotateUnit = function (unit) {
+    sendPrefs.setWebShortCodeRotateUnit(unit);
+};
+
+window.getAppPinRotateSyncWeb = function () {
+    return sendPrefs.isAppPinRotateSyncWeb();
+};
+
+window.setAppPinRotateSyncWeb = function (on) {
+    sendPrefs.setAppPinRotateSyncWeb(!!on);
+};
+
 window.getAppPinRotate = function () {
     return sendPrefs.isAppPinRotateSaved();
 };

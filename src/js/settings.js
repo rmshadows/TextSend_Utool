@@ -315,7 +315,7 @@ export function setWebShortCodeRotate(v) {
 
 export function getWebShortCodeRotateSec() {
     const n = typeof window.getWebShortCodeRotateSec === "function" ? Number(window.getWebShortCodeRotateSec()) : 180;
-    return Number.isInteger(n) && n >= 30 && n <= 600 ? n : 180;
+    return Number.isInteger(n) && n >= 10 && n <= 1800 ? n : 180;
 }
 
 export function setWebShortCodeRotateSec(sec) {
@@ -323,6 +323,26 @@ export function setWebShortCodeRotateSec(sec) {
         return !!window.setWebShortCodeRotateSec(sec);
     }
     return false;
+}
+
+export function getWebShortCodeRotateUnit() {
+    return typeof window.getWebShortCodeRotateUnit === "function" && window.getWebShortCodeRotateUnit() === "min" ? "min" : "sec";
+}
+
+export function setWebShortCodeRotateUnit(unit) {
+    if (typeof window.setWebShortCodeRotateUnit === "function") {
+        window.setWebShortCodeRotateUnit(unit === "min" ? "min" : "sec");
+    }
+}
+
+export function getAppPinRotateSyncWeb() {
+    return typeof window.getAppPinRotateSyncWeb === "function" && !!window.getAppPinRotateSyncWeb();
+}
+
+export function setAppPinRotateSyncWeb(on) {
+    if (typeof window.setAppPinRotateSyncWeb === "function") {
+        window.setAppPinRotateSyncWeb(!!on);
+    }
 }
 
 export function getAppPinRotate() {

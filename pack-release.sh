@@ -37,6 +37,7 @@ cp -a \
   tspreload.js \
   ui \
   vite.config.js \
+  webbridge \
   "$RELEASE/"
 
 echo "==> 复制 node_modules（不含 .map / .js.gz）"

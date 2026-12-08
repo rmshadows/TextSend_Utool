@@ -128,16 +128,36 @@ function setWebShortCodeRotate(on) {
 }
 
 function getWebShortCodeRotateSec() {
-    return boundedInt(utools.dbStorage.getItem("textsend.webShortCodeRotateSec"), 180, 30, 600);
+    return boundedInt(utools.dbStorage.getItem("textsend.webShortCodeRotateSec"), 180, 10, 1800);
 }
 
 function setWebShortCodeRotateSec(sec) {
-    const n = boundedInt(sec, 0, 30, 600);
+    const n = boundedInt(sec, 0, 10, 1800);
     if (!n) {
         return false;
     }
     utools.dbStorage.setItem("textsend.webShortCodeRotateSec", n);
     return true;
+}
+
+function getWebShortCodeRotateUnit() {
+    return utools.dbStorage.getItem("textsend.webShortCodeRotateUnit") === "min" ? "min" : "sec";
+}
+
+function setWebShortCodeRotateUnit(unit) {
+    utools.dbStorage.setItem("textsend.webShortCodeRotateUnit", unit === "min" ? "min" : "sec");
+}
+
+function isAppPinRotateSyncWeb() {
+    return flagOn("textsend.appPinRotateSyncWeb");
+}
+
+function setAppPinRotateSyncWeb(on) {
+    setFlag("textsend.appPinRotateSyncWeb", !!on);
+}
+
+function getWebShortCodePeriodSec() {
+    return isAppPinRotateSyncWeb() ? getAppPinRotateSec() : getWebShortCodeRotateSec();
 }
 
 function isCustomPinOn() {
@@ -282,6 +302,8 @@ function resetDefaults() {
     utools.dbStorage.removeItem("textsend.webShortCode");
     utools.dbStorage.removeItem("textsend.webShortCodeRotate");
     utools.dbStorage.setItem("textsend.webShortCodeRotateSec", 180);
+    utools.dbStorage.setItem("textsend.webShortCodeRotateUnit", "sec");
+    utools.dbStorage.removeItem("textsend.appPinRotateSyncWeb");
     utools.dbStorage.removeItem("textsend.appPinRotate");
     utools.dbStorage.setItem("textsend.appPinRotateSec", 30);
     utools.dbStorage.setItem("textsend.appPinRotateUnit", "sec");
@@ -306,6 +328,11 @@ module.exports = {
     setWebShortCodeRotate,
     getWebShortCodeRotateSec,
     setWebShortCodeRotateSec,
+    getWebShortCodeRotateUnit,
+    setWebShortCodeRotateUnit,
+    isAppPinRotateSyncWeb,
+    setAppPinRotateSyncWeb,
+    getWebShortCodePeriodSec,
     isAppPinRotateSaved,
     isAppPinRotate,
     setAppPinRotate,

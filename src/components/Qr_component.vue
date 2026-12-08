@@ -10,7 +10,11 @@
       />
       <div v-if="pinText" class="qr-meta">
         <button type="button" class="pin" title="点复制短连接串，右键只复制 PIN"
-          @click="copyPinUri" @contextmenu.prevent="copyPinOnly">PIN {{ pinText }}<span v-if="pinRemain >= 0"> {{ pinRemain }}s</span></button>
+          @click="copyPinUri" @contextmenu.prevent="copyPinOnly">
+          <span>PIN</span>
+          <span class="pin-num">{{ pinText }}</span>
+          <span v-if="pinRemain >= 0" class="pin-cd">{{ pinRemain }}s</span>
+        </button>
         <span v-if="showClientCount" class="count">{{ clientCountLabel }}</span>
       </div>
     </div>
@@ -124,6 +128,9 @@ const copyPinOnly = () => {
 }
 
 .pin {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
   border: 0;
   background: var(--ts-chip);
   color: var(--ts-accent);
@@ -132,6 +139,13 @@ const copyPinOnly = () => {
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
+}
+
+.pin-cd {
+  margin-left: 2px;
+  font-size: 10px;
+  font-weight: 500;
+  opacity: 0.72;
 }
 
 .count {

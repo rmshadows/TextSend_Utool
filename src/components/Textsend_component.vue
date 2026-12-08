@@ -198,15 +198,24 @@
         </n-card>
       </n-modal>
       <n-modal v-model:show="showSettings">
-        <n-card class="help-card" title="设置" :bordered="false" size="small" role="dialog" aria-modal="true">
+        <n-card class="help-card settings-card" title="设置" :bordered="false" size="small" role="dialog" aria-modal="true">
+          <template #header-extra>
+            <div class="settings-actions">
+              <n-button size="small" title="探测、授权、端口、固定 PIN、跳转页、记住的连接回到默认。正在运行的服务不中断。"
+                @click="resetSettings">恢复默认</n-button>
+              <n-button size="small" @click="showSettings = false">取消</n-button>
+              <n-button type="primary" size="small" @click="saveSettings">保存</n-button>
+            </div>
+          </template>
           <div class="settings-form">
-            <div class="web-ways">
+            <div class="settings-tabs">
               <button type="button" class="web-chip" :class="{ on: settingsPage === 'general' }"
                 @click="settingsPage = 'general'">一般</button>
               <button type="button" class="web-chip" :class="{ on: settingsPage === 'web' }"
                 @click="settingsPage = 'web'">兼容模式</button>
             </div>
-            <div v-show="settingsPage === 'general'">
+            <div class="settings-body">
+            <div v-show="settingsPage === 'general'" class="settings-page">
             <n-checkbox :checked="draftLanDiscover"
               title="默认关。打开后可被发现，并允许客户端请求临时授权（须本机点允许）。"
               @update:checked="onDraftLanDiscover">局域网探测</n-checkbox>
@@ -251,18 +260,23 @@
             <n-checkbox :checked="draftPinRotate" :disabled="customPinEnabled"
               title="默认关。和主界面「固定 PIN」互斥。只换 PIN，长密钥和扫码链接不变，已连接不断开。"
               @update:checked="onDraftPinRotate">App PIN 周期更换</n-checkbox>
-            <label class="settings-row" title="秒：10–1800。分钟：1–30 的整数。不足 1 分钟请用秒。默认 30 秒。固定 PIN 开着时这项不可用。">更换间隔
+            <label class="settings-row" title="秒：10–1800。分钟：1–30 的整数。不足 1 分钟请用秒。默认 30 秒。周期更换关掉，或固定 PIN 开着时，这项不可改。">更换间隔
               <span class="pin-unit">
                 <n-input-number v-model:value="draftPinRotateAmount" :show-button="false" size="small"
-                  :disabled="!draftPinRotate || customPinEnabled" />
+                  :disabled="customPinEnabled || !draftPinRotate" />
                 <button type="button" class="web-chip" :class="{ on: draftPinUnit === 'sec' }"
-                  :disabled="!draftPinRotate || customPinEnabled" @click="setPinUnit('sec')">秒</button>
+                  :disabled="customPinEnabled || !draftPinRotate" @click="setPinUnit('sec')">秒</button>
                 <button type="button" class="web-chip" :class="{ on: draftPinUnit === 'min' }"
-                  :disabled="!draftPinRotate || customPinEnabled" @click="setPinUnit('min')">分钟</button>
+                  :disabled="customPinEnabled || !draftPinRotate" @click="setPinUnit('min')">分钟</button>
               </span>
             </label>
+            <div class="settings-note">周期更换默认关，间隔默认 30 秒。秒 10–1800，分钟 1–30。关掉周期更换，或固定 PIN 开着时，间隔不可改。</div>
+            <n-checkbox :checked="draftPinSync" :disabled="customPinEnabled"
+              title="默认关。打开后，兼容模式的短码更换间隔跟这里的数字，那边不用再填。"
+              @update:checked="onDraftPinSync">同步更换周期到兼容模式</n-checkbox>
+            <div class="settings-note">默认关。打开后兼容模式里的短码间隔跟上面走。</div>
             </div>
-            <div v-show="settingsPage === 'web'">
+            <div v-show="settingsPage === 'web'" class="settings-page">
             <n-checkbox :checked="draftWebExclusive"
               title="默认关，两个可以同时开。打开后，开网页会停 App 服务，开 App 服务会停网页。"
               @update:checked="onDraftWebExclusive">兼容模式与 App 互斥</n-checkbox>
@@ -272,16 +286,23 @@
             <n-checkbox :checked="draftShortRotate" :disabled="!draftShortCode"
               title="默认关。到点只换短码，不踢已经进页的浏览器。"
               @update:checked="onDraftShortRotate">网页短码周期更换</n-checkbox>
-            <label class="settings-row" title="30–600 秒，默认 180。先打开「允许短码进页」。">短码间隔（秒）
-              <n-input-number v-model:value="draftShortRotateSec" :min="30" :max="600" :show-button="false"
-                size="small" :disabled="!draftShortCode || !draftShortRotate" />
+            <label class="settings-row" title="秒：10–1800。分钟：1–30。默认 180 秒。勾了同步后跟随 PIN 间隔。">短码更换间隔
+              <span class="pin-unit">
+                <n-input-number v-model:value="draftShortRotateAmount" :show-button="false" size="small"
+                  :disabled="!draftShortCode || !draftShortRotate || draftPinSync" />
+                <button type="button" class="web-chip" :class="{ on: draftShortUnit === 'sec' }"
+                  :disabled="!draftShortCode || !draftShortRotate || draftPinSync" @click="setShortUnit('sec')">秒</button>
+                <button type="button" class="web-chip" :class="{ on: draftShortUnit === 'min' }"
+                  :disabled="!draftShortCode || !draftShortRotate || draftPinSync" @click="setShortUnit('min')">分钟</button>
+              </span>
             </label>
+            <div class="settings-note">短码默认关，更换默认关，间隔默认 180 秒。同步开着时这里跟随一般模式的 PIN 间隔。</div>
             <n-checkbox :checked="draftWebBounce"
               title="默认关。打开后，兼容模式的二维码、复制和浏览器打开的是跳转页，再进局域网。只包内网地址。"
               @update:checked="onDraftWebBounce">扫码经公网跳转</n-checkbox>
             <label class="settings-row settings-bounce"
-              title="可只填域名，如 civiccccc.ltd。默认 https，写了 http:// 才用 http。没写路径用 /r.html，写了路径就按你的。">跳转页
-              <n-input v-model:value="draftWebBounceBase" size="small" placeholder="civiccccc.ltd" />
+              title="可只填域名，如 example.com。默认 https，写了 http:// 才用 http。没写路径用 /r.html，写了路径就按你的。">跳转页
+              <n-input v-model:value="draftWebBounceBase" size="small" placeholder="example.com" />
             </label>
             <div class="settings-bl">
               <div class="settings-bl-title" title="名单内 IP 访问兼容模式网页一律 403；已连上的长连接会被踢掉。和授权黑名单分开。">兼容模式网页黑名单</div>
@@ -301,11 +322,6 @@
             </div>
             </div>
             <div class="settings-hint">平时请扫码。打开探测后：客户端点设备会进「待授权」，两边先显示同一串核对码，对得上再点允许。授权优先走 TCP。限流/冷却/黑名单防骚扰。默认探测口跟着连接端口。拉黑 App 只拒 App，拉黑网页只拒兼容模式。短码和 PIN 不是同一个数。</div>
-            <div class="settings-actions">
-              <n-button size="small" title="探测、授权、端口、固定 PIN、跳转页、记住的连接回到默认。正在运行的服务不中断。"
-                @click="resetSettings">恢复默认设置</n-button>
-              <n-button size="small" @click="showSettings = false">取消</n-button>
-              <n-button type="primary" size="small" @click="saveSettings">保存</n-button>
             </div>
           </div>
         </n-card>
@@ -554,7 +570,18 @@ const draftPinRotateAmount = ref(pinDraft0.amount);
 const draftPinUnit = ref(pinDraft0.unit);
 const draftShortCode = ref(settings.getWebShortCodeEnabled());
 const draftShortRotate = ref(settings.getWebShortCodeRotate());
-const draftShortRotateSec = ref(settings.getWebShortCodeRotateSec());
+function readShortRotateDraft() {
+  const sec = settings.getWebShortCodeRotateSec();
+  const unit = settings.getWebShortCodeRotateUnit();
+  if (unit === "min" && sec >= 60 && sec % 60 === 0) {
+    return { amount: sec / 60, unit: "min" };
+  }
+  return { amount: sec, unit: "sec" };
+}
+const shortDraft0 = readShortRotateDraft();
+const draftShortRotateAmount = ref(shortDraft0.amount);
+const draftShortUnit = ref(shortDraft0.unit);
+const draftPinSync = ref(settings.getAppPinRotateSyncWeb());
 const webShortText = ref("");
 const draftWebBlacklistItems = ref([]);
 const draftWebBlacklistInput = ref("");
@@ -700,19 +727,12 @@ function setPinUnit(next) {
     return;
   }
   if (draftPinUnit.value === "sec" && next === "min") {
-    if (n < 60) {
-      window.$message && window.$message.error("不足 1 分钟，请继续用秒（最低 10 秒）");
+    if (n >= 60 && n % 60 === 0 && n / 60 <= 30) {
+      draftPinRotateAmount.value = n / 60;
+    } else if (n < 1 || n > 30) {
+      window.$message && window.$message.error(n > 30 ? "换成分钟须是整分，或先改成 1–30" : "请先改成 1–30 再换成分钟");
       return;
     }
-    if (n % 60 !== 0) {
-      window.$message && window.$message.error("换成分钟须是整分");
-      return;
-    }
-    if (n / 60 > 30) {
-      window.$message && window.$message.error("间隔最高 30 分钟");
-      return;
-    }
-    draftPinRotateAmount.value = n / 60;
   } else if (draftPinUnit.value === "min" && next === "sec") {
     if (n < 1 || n > 30) {
       window.$message && window.$message.error("分钟须为 1–30 的整数");
@@ -721,6 +741,10 @@ function setPinUnit(next) {
     draftPinRotateAmount.value = n * 60;
   }
   draftPinUnit.value = next;
+  if (draftPinSync.value) {
+    draftShortRotateAmount.value = draftPinRotateAmount.value;
+    draftShortUnit.value = draftPinUnit.value;
+  }
 }
 
 const onDraftShortCode = (checked) => {
@@ -733,6 +757,44 @@ const onDraftShortCode = (checked) => {
 const onDraftShortRotate = (checked) => {
   draftShortRotate.value = !!checked && draftShortCode.value;
 };
+
+const onDraftPinSync = (checked) => {
+  draftPinSync.value = !!checked && !customPinEnabled.value;
+  if (draftPinSync.value) {
+    draftShortRotateAmount.value = draftPinRotateAmount.value;
+    draftShortUnit.value = draftPinUnit.value;
+  } else {
+    const stored = readShortRotateDraft();
+    draftShortRotateAmount.value = stored.amount;
+    draftShortUnit.value = stored.unit;
+  }
+};
+
+function setShortUnit(next) {
+  if (draftPinSync.value || next === draftShortUnit.value) {
+    return;
+  }
+  const n = Number(draftShortRotateAmount.value);
+  if (!Number.isInteger(n)) {
+    window.$message && window.$message.error("请先填写整数");
+    return;
+  }
+  if (draftShortUnit.value === "sec" && next === "min") {
+    if (n >= 60 && n % 60 === 0 && n / 60 <= 30) {
+      draftShortRotateAmount.value = n / 60;
+    } else if (n < 1 || n > 30) {
+      window.$message && window.$message.error(n > 30 ? "换成分钟须是整分，或先改成 1–30" : "请先改成 1–30 再换成分钟");
+      return;
+    }
+  } else if (draftShortUnit.value === "min" && next === "sec") {
+    if (n < 1 || n > 30) {
+      window.$message && window.$message.error("分钟须为 1–30 的整数");
+      return;
+    }
+    draftShortRotateAmount.value = n * 60;
+  }
+  draftShortUnit.value = next;
+}
 
 const onDraftLanDiscover = (checked) => {
   draftLanDiscover.value = !!checked;
@@ -762,9 +824,12 @@ const openSettings = () => {
   const pinDraft = readPinRotateDraft();
   draftPinRotateAmount.value = pinDraft.amount;
   draftPinUnit.value = pinDraft.unit;
+  draftPinSync.value = settings.getAppPinRotateSyncWeb() && !customPinEnabled.value;
   draftShortCode.value = settings.getWebShortCodeEnabled();
   draftShortRotate.value = settings.getWebShortCodeRotate();
-  draftShortRotateSec.value = settings.getWebShortCodeRotateSec();
+  const shortDraft = readShortRotateDraft();
+  draftShortRotateAmount.value = draftPinSync.value ? pinDraft.amount : shortDraft.amount;
+  draftShortUnit.value = draftPinSync.value ? pinDraft.unit : shortDraft.unit;
   draftLanDiscover.value = settings.getLanDiscover();
   draftLanPause.value = settings.getLanDiscoverPause();
   draftLanAnnounce.value = settings.getLanDiscoverAnnounce();
@@ -876,14 +941,27 @@ const saveSettings = () => {
     return;
   }
   const pinSec = pinMinutes ? pinAmount * 60 : pinAmount;
-  const shortSec = Number(draftShortRotateSec.value);
-  if (draftShortCode.value && draftShortRotate.value && (!Number.isInteger(shortSec) || shortSec < 30 || shortSec > 600)) {
-    window.$message && window.$message.error("短码间隔须为 30–600 秒");
-    return;
+  let shortSec = 0;
+  let shortMinutes = false;
+  if (!draftPinSync.value) {
+    const shortRaw = draftShortRotateAmount.value;
+    const shortAmount = shortRaw == null || shortRaw === "" ? NaN : Number(shortRaw);
+    shortMinutes = draftShortUnit.value === "min";
+    const shortWhy = pinRotateError(shortAmount, shortMinutes);
+    if (draftShortCode.value && shortWhy) {
+      window.$message && window.$message.error(shortWhy);
+      return;
+    }
+    if (!shortWhy) {
+      shortSec = shortMinutes ? shortAmount * 60 : shortAmount;
+    }
   }
   if (draftPinRotate.value && customPinEnabled.value) {
     draftPinRotate.value = false;
     window.$message && window.$message.info("固定 PIN 开着，已关掉 PIN 周期更换");
+  }
+  if (customPinEnabled.value) {
+    draftPinSync.value = false;
   }
   const portN = Number(draftLanPort.value);
   if (!draftLanFollow.value && (!Number.isFinite(portN) || portN < 1 || portN > 65535)) {
@@ -905,10 +983,15 @@ const saveSettings = () => {
     return;
   }
   settings.setAppPinRotateUnit(pinMinutes ? "min" : "sec");
+  settings.setAppPinRotateSyncWeb(!!draftPinSync.value);
   settings.setWebShortCodeEnabled(!!draftShortCode.value);
   settings.setWebShortCodeRotate(!!draftShortCode.value && !!draftShortRotate.value);
-  if (Number.isInteger(shortSec)) {
-    settings.setWebShortCodeRotateSec(shortSec);
+  if (!draftPinSync.value && shortSec >= 10) {
+    if (!settings.setWebShortCodeRotateSec(shortSec)) {
+      window.$message && window.$message.error("短码间隔须为 10–1800 秒");
+      return;
+    }
+    settings.setWebShortCodeRotateUnit(shortMinutes ? "min" : "sec");
   }
   settings.setLanDiscoverAnnounce(!!draftLanAnnounce.value);
   settings.setLanDiscoverPortFollow(!!draftLanFollow.value);
@@ -2147,6 +2230,14 @@ onUnmounted(() => {
   }
 });
 
+watch([draftPinRotateAmount, draftPinUnit], () => {
+  if (!draftPinSync.value) {
+    return;
+  }
+  draftShortRotateAmount.value = draftPinRotateAmount.value;
+  draftShortUnit.value = draftPinUnit.value;
+});
+
 watch(
   () => [mbStore.isConnected, mbStore.connectedCount, mbStore.isServerStart, mbStore.serverMode, tsStore.portNumber],
   () => {
@@ -2313,14 +2404,20 @@ try {
 .pin-unit {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  flex: 0 0 auto;
+  gap: 6px;
+  margin-left: auto;
 }
 
 .pin-unit .web-chip {
   flex: none;
-  width: 44px;
+  width: auto;
+  min-width: 40px;
   height: 28px;
-  padding: 0;
+  padding: 0 10px;
+  white-space: nowrap;
+  box-sizing: border-box;
+  line-height: 1;
 }
 
 .pin-unit .web-chip:disabled {
@@ -2592,8 +2689,10 @@ try {
 }
 
 .port-wrap {
-  flex: 0 0 68px;
-  width: 68px;
+  flex: 0 0 96px;
+  width: 96px;
+  display: flex;
+  align-items: center;
 
   :deep(.n-input-number) {
     width: 100%;
@@ -2651,6 +2750,26 @@ try {
 
 .help-card {
   width: min(520px, 92vw);
+}
+
+.settings-card {
+  max-height: min(720px, 88vh);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.settings-card :deep(.n-card-header) {
+  flex: 0 0 auto;
+  align-items: center;
+}
+
+.settings-card :deep(.n-card__content) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+  flex: 1 1 auto;
 }
 
 .help-text {
@@ -2958,14 +3077,70 @@ try {
 .settings-form {
   display: flex;
   flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+  gap: 0;
+}
+
+.settings-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 3px;
+  margin-bottom: 10px;
+  padding: 2px;
+  background: var(--ts-chip);
+  border: 1px solid var(--ts-line);
+  border-radius: 8px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
+}
+
+.settings-tabs .web-chip {
+  height: 22px;
+  border-radius: 6px;
+  border-color: transparent;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.settings-tabs .web-chip.on {
+  background: var(--ts-accent);
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+.settings-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
   gap: 10px;
+}
+
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.settings-page :deep(.n-checkbox) {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  margin: 0;
+  white-space: normal;
 }
 
 .settings-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   font-size: 13px;
 }
 
@@ -3047,10 +3222,17 @@ try {
   line-height: 1.45;
 }
 
+.settings-note {
+  margin: -4px 0 2px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--ts-muted);
+}
+
 .settings-actions {
   display: flex;
   justify-content: flex-end;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 8px;
 }
 

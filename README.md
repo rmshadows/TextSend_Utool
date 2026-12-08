@@ -92,6 +92,12 @@ npm run dev
 
 推荐直接使用脚本`buildVueforuTools.sh`
 
+### 打包并发布
+
+本地：`npm run pack`（即 `pack-release.sh`）。产物在 `release/`，把里面的内容打成 zip 再装。兼容模式页面在 `webbridge/`，打包时会带上。
+
+GitHub Actions：推送到 `dev` 或 `master` 会自动打包。也可 **Actions → Pack → Run workflow**。开关在仓库根目录 `release.env`，和电脑端、安卓端一样：`PUSH_RELEASE` 控制这次 push 发不发 Release，`RELEASE_ENABLE` 控制手动运行发不发。`0` 时只留 Artifact（14 天）。版本读 `plugin.json`。`master` 稳定版 tag 是 `v<版本>` 并标 latest；`dev` 是 `v<版本>-dev`，不标 latest。另有 `rolling-<时间>-<分支>`。安装文件是 `TextSend-<版本>-utools.upx`（zip），拖进 uTools 即可。
+
 ### uTools调试
 
 这个请直接看官网[文档](https://www.u.tools/docs/developer/welcome.html#plugin-json)了
@@ -111,9 +117,9 @@ npm run dev
 1. 点「切换」到客户端。在输入框粘贴连接串。端口可省略，默认 54300，例如：
 
    ```
-   ts://192.168.31.10/k38492017
-   192.168.31.10/k38492017
-   ts://192.168.31.10:54300/k38492017
+   ts://192.168.1.10/k38492017
+   192.168.1.10/k38492017
+   ts://192.168.1.10:54300/k38492017
    ```
 
 2. 点连接。连上后输入框用来发文字。收到的字会复制并尝试粘贴到当前焦点。

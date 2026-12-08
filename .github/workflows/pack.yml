@@ -1,0 +1,198 @@
+# 推送到 dev / master 时自动打包 uTools 插件。也可 Actions → Pack → Run workflow。
+# release.env：PUSH_RELEASE 控制 push 发不发 Release；RELEASE_ENABLE 控制手动运行发不发。
+# master 稳定版 tag 为 v<版本>，同版本覆盖并标 latest。dev 稳定版 tag 为 v<版本>-dev，同版本覆盖，不标 latest。
+# 滚动版为 rolling-<时间戳>-<分支>，不标 latest。版本来自 plugin.json 的 version。
+# 产物是 .upx（zip）。装进 uTools 时拖这个文件，不要再套一层目录。
+name: Pack
+
+on:
+  push:
+    branches:
+      - dev
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: utools-pack-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    outputs:
+      release_enable: ${{ steps.out.outputs.release_enable }}
+      push_release: ${{ steps.out.outputs.push_release }}
+      version: ${{ steps.out.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read release.env
+        id: out
+        run: |
+          set -euo pipefail
+          [[ -f release.env ]] || { echo "::error::release.env not found"; exit 1; }
+          tmp="$(mktemp)"
+          grep -Ev '^\s*#|^\s*$' release.env > "$tmp" || true
+          if grep -nPv '^[A-Za-z_][A-Za-z0-9_]*=.*$' "$tmp" >/dev/null; then
+            echo "::error::release.env has invalid line(s):"
+            grep -nPv '^[A-Za-z_][A-Za-z0-9_]*=.*$' "$tmp" || true
+            exit 1
+          fi
+          RELEASE_ENABLE=""
+          PUSH_RELEASE=""
+          while IFS= read -r line; do
+            key="${line%%=*}"
+            val="${line#*=}"
+            case "$key" in
+              RELEASE_ENABLE) RELEASE_ENABLE="$val" ;;
+              PUSH_RELEASE) PUSH_RELEASE="$val" ;;
+              *) echo "::error::unknown key in release.env: $key"; exit 1 ;;
+            esac
+          done < "$tmp"
+          normalize_bool() {
+            local name="$1"
+            local value="$2"
+            if [[ "$value" =~ ^[01]$ ]]; then
+              if [[ "$value" == "1" ]]; then value=true; else value=false; fi
+            fi
+            case "$value" in
+              true|false) printf '%s' "$value" ;;
+              *) echo "::error::Invalid ${name}: ${value:-<empty>} (expected 0/1 or false/true)" >&2; exit 1 ;;
+            esac
+          }
+          RELEASE_ENABLE="$(normalize_bool RELEASE_ENABLE "$RELEASE_ENABLE")"
+          PUSH_RELEASE="$(normalize_bool PUSH_RELEASE "$PUSH_RELEASE")"
+          VERSION="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' plugin.json | head -1)"
+          [[ -n "$VERSION" ]] || { echo "::error::read plugin.json version failed"; exit 1; }
+          echo "RELEASE_ENABLE=$RELEASE_ENABLE"
+          echo "PUSH_RELEASE=$PUSH_RELEASE"
+          echo "VERSION=$VERSION"
+          echo "release_enable=$RELEASE_ENABLE" >> "$GITHUB_OUTPUT"
+          echo "push_release=$PUSH_RELEASE" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+  pack:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install and pack
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y zip rsync
+          npm ci
+          chmod +x pack-release.sh buildVueforuTools.sh
+          ./pack-release.sh
+          test -f release/plugin.json
+          test -f release/tspreload.js
+          test -f release/ui/index.html
+          test -f release/webbridge/index.html
+          test -d release/node_modules
+
+      - name: Zip plugin
+        run: |
+          set -euo pipefail
+          VERSION="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' plugin.json | head -1)"
+          mkdir -p dist
+          (cd release && zip -qr "../dist/TextSend-${VERSION}-utools.upx" .)
+          unzip -t "dist/TextSend-${VERSION}-utools.upx"
+          unzip -l "dist/TextSend-${VERSION}-utools.upx" | grep -E 'plugin.json|webbridge/index.html|ui/index.html'
+
+      - name: Upload plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: TextSend-utools
+          path: dist/*.upx
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    needs: [prepare, pack]
+    if: >-
+      (github.event_name == 'push' && needs.prepare.outputs.push_release == 'true') ||
+      (github.event_name == 'workflow_dispatch' && needs.prepare.outputs.release_enable == 'true')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download plugin
+        uses: actions/download-artifact@v4
+        with:
+          name: TextSend-utools
+          path: upload
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(upload/*.upx)
+          if [[ ${#files[@]} -eq 0 ]]; then
+            echo "::error::no upx" >&2
+            exit 1
+          fi
+
+          BRANCH="${GITHUB_REF_NAME}"
+          BRANCH_TAG="$(printf '%s' "$BRANCH" | tr '/' '-')"
+          WHEN="$(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+          STAMP="$(date -u '+%Y%m%d-%H%M%S')"
+          if [[ "$BRANCH" == "master" ]]; then
+            STABLE="v${VERSION}"
+            STABLE_TITLE="TextSend uTools ${VERSION}"
+            LATEST_FLAG=(--latest)
+          else
+            STABLE="v${VERSION}-${BRANCH_TAG}"
+            STABLE_TITLE="TextSend uTools ${VERSION}-${BRANCH_TAG}"
+            LATEST_FLAG=(--latest=false)
+          fi
+          ROLLING="rolling-${STAMP}-${BRANCH_TAG}"
+          notes="$(mktemp)"
+
+          printf 'TextSend uTools %s\n\n把 .upx 拖进 uTools 安装。\n\n分支：%s\n提交：%s\n时间：%s\n' \
+            "$VERSION" "$BRANCH" "$GITHUB_SHA" "$WHEN" > "$notes"
+          if gh release view "$STABLE" >/dev/null 2>&1; then
+            echo "覆盖 ${STABLE}"
+            gh release upload "$STABLE" "${files[@]}" --clobber
+            gh release edit "$STABLE" "${LATEST_FLAG[@]}" --title "$STABLE_TITLE" --notes-file "$notes"
+            git tag -f "$STABLE" "$GITHUB_SHA"
+            git push origin "refs/tags/${STABLE}" --force
+          else
+            echo "创建 ${STABLE}"
+            gh release create "$STABLE" "${files[@]}" \
+              "${LATEST_FLAG[@]}" \
+              --title "$STABLE_TITLE" \
+              --notes-file "$notes" \
+              --target "$GITHUB_SHA"
+          fi
+
+          printf 'TextSend uTools rolling\n\n对应版本：%s\n分支：%s\n提交：%s\n时间：%s\n' \
+            "$VERSION" "$BRANCH" "$GITHUB_SHA" "$WHEN" > "$notes"
+          echo "创建滚动版 ${ROLLING}（不标 latest）"
+          gh release create "$ROLLING" "${files[@]}" \
+            --latest=false \
+            --title "TextSend uTools rolling ${WHEN} (${BRANCH})" \
+            --notes-file "$notes" \
+            --target "$GITHUB_SHA"
+          if [[ "$BRANCH" == "master" ]]; then
+            gh release edit "$STABLE" --latest
+          fi
+
+          gh release view "$STABLE" --json url,tagName -q '.url'
+          gh release view "$ROLLING" --json url,tagName -q '.url'

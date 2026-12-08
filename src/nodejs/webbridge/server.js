@@ -313,7 +313,7 @@ function shortCodeRemainSec() {
     if (!prefs || !prefs.isWebShortCodeRotate() || !hasSession() || !state.shortCode || !state.shortCodeAt) {
         return -1;
     }
-    const period = Math.max(30, prefs.getWebShortCodeRotateSec()) * 1000;
+    const period = Math.max(10, prefs.getWebShortCodePeriodSec()) * 1000;
     return Math.max(0, Math.ceil((state.shortCodeAt + period - Date.now()) / 1000));
 }
 
@@ -322,7 +322,7 @@ function maybeRotateShortCode() {
     if (!prefs || !prefs.isWebShortCodeRotate() || !hasSession() || !state.shortCode) {
         return;
     }
-    const period = Math.max(30, prefs.getWebShortCodeRotateSec()) * 1000;
+    const period = Math.max(10, prefs.getWebShortCodePeriodSec()) * 1000;
     if (Date.now() - state.shortCodeAt >= period) {
         state.shortCode = webShortCode.newCode();
         state.shortCodeAt = Date.now();
