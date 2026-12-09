@@ -351,6 +351,14 @@ window.syncLanDiscover = function (live) {
     });
 };
 
+window.getUiLang = function () {
+    return sendPrefs.getUiLang();
+};
+
+window.setUiLang = function (lang) {
+    sendPrefs.setUiLang(lang);
+};
+
 window.resetTextsendSettings = function () {
     utools.dbStorage.removeItem("textsend.autoStartServer");
     utools.dbStorage.removeItem("textsend.customPinEnabled");

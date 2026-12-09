@@ -10,20 +10,20 @@
   >
     <div class="file-panel">
       <div class="file-toolbar">
-        <n-button size="small" title="左键选文件（最多 50）；右键或 Shift+左键选文件夹"
-          @click="btnPickFiles" @contextmenu.prevent="btnPickFolders">文件</n-button>
-        <n-button type="primary" size="small" :disabled="!canSendNow" title="有图片预览先发图；有待发就发文件；否则发输入框里的文字"
-          @click="sendSmart">发送</n-button>
-        <n-button size="small" :disabled="!canCancel" title="只停这一轮传输，待发列表还在"
-          @click="btnCancelFile">取消</n-button>
-        <n-button size="small" :disabled="!canClearQueue" title="清空待发列表（不影响正在传的）"
-          @click="btnClearQueue">清空</n-button>
+        <n-button size="small" :title="t('left_click_files_up_to_50_right_click_or')"
+          @click="btnPickFiles" @contextmenu.prevent="btnPickFolders">{{ t('files') }}</n-button>
+        <n-button type="primary" size="small" :disabled="!canSendNow" :title="t('image_preview_first_then_queued_files_ot')"
+          @click="sendSmart">{{ t('send') }}</n-button>
+        <n-button size="small" :disabled="!canCancel" :title="t('stop_this_transfer_the_queue_stays')"
+          @click="btnCancelFile">{{ t('cancel') }}</n-button>
+        <n-button size="small" :disabled="!canClearQueue" :title="t('clear_the_queue_does_not_stop_a_transfer')"
+          @click="btnClearQueue">{{ t('clear') }}</n-button>
         <n-button v-if="showSessionBtns" size="small" class="online-btn"
           :type="authPending.length ? 'primary' : 'default'"
-          title="待授权、App 客户端和浏览器会话。点开可允许、拒绝、拉黑、踢下线"
+          :title="t('pending_requests_app_clients_and_browser')"
           @click="openOnlineDialog">{{ onlineBtnText }}</n-button>
-        <n-button size="small" class="inbox-btn" title="用资源管理器打开本机「下载/TextSend」"
-          @click="btnOpenInbox">下载目录</n-button>
+        <n-button size="small" class="inbox-btn" :title="t('open_downloads_textsend')"
+          @click="btnOpenInbox">{{ t('downloads') }}</n-button>
       </div>
       <div v-if="fileStat.progress" class="file-meter">
         <n-progress type="line" :percentage="progressPct" :show-indicator="false" :height="5" :border-radius="99" />
@@ -31,12 +31,12 @@
       </div>
       <div v-if="queueItems.length" class="file-queue">
         <div class="file-queue-head">
-          <span>{{ fileBusy ? "发送中" : "待发" }} {{ queueItems.length }}</span>
+          <span>{{ fileBusy ? t('sending') : t('queued') }} {{ queueItems.length }}</span>
         </div>
         <div v-for="(it, idx) in queueItems" :key="it.id" class="file-row"
           :class="{ 'file-row--busy': fileBusy && idx === 0 }">
           <span class="file-name" :title="it.path">{{ it.tree ? it.tree + '/' + it.rel : it.name }}</span>
-          <button type="button" class="row-x" :disabled="fileBusy" title="从待发去掉" @click="btnRemove(it.id)">×</button>
+          <button type="button" class="row-x" :disabled="fileBusy" :title="t('remove_from_the_queue')" @click="btnRemove(it.id)">×</button>
         </div>
       </div>
     </div>
@@ -44,12 +44,12 @@
     <div class="input">
       <div class="input-padding-div">
         <div v-if="pastePreview" class="paste-preview">
-          <img class="paste-thumb" :src="pastePreview.thumb || pastePreview.path" title="查看大图" @click="showPasteLarge" />
+          <img class="paste-thumb" :src="pastePreview.thumb || pastePreview.path" :title="t('view_larger')" @click="showPasteLarge" />
           <div class="paste-meta">
-            <div>图片预览 {{ pasteSizeText }}</div>
-            <div class="paste-hint">点发送才传 · Backspace 清除</div>
+            <div>{{ t('picture') }} {{ pasteSizeText }}</div>
+            <div class="paste-hint">{{ t('send_transmits_it_backspace_clears') }}</div>
           </div>
-          <button type="button" class="paste-clear" title="清除预览" @click="clearPastePreview">×</button>
+          <button type="button" class="paste-clear" :title="t('clear_preview')" @click="clearPastePreview">×</button>
         </div>
         <!-- 下面div有多大，文本输入框就有多大 -->
         <div class="input-div">
@@ -62,60 +62,60 @@
 
     <div class="control-panel">
       <div class="control-row control-row--main">
-        <div class="ip-wrap" :title="mbStore.isServerStart ? (ipAddr + '（运行中不可更改，请先停止）') : ipAddr">
+        <div class="ip-wrap" :title="mbStore.isServerStart ? (ipAddr + t('stop_the_service_to_change_this')) : ipAddr">
           <n-select :value="ipAddr" :options="ipAddrList" size="small"
             :disabled="mbStore.isServerStart"
             :render-option="renderIpOption" :render-label="renderIpLabel"
             @update:value="selectOnUpdateValue" @update-show="onIpShow" />
         </div>
-        <div class="port-wrap" :title="mbStore.isServerStart ? '运行中不可更改端口，请先停止服务' : '监听端口'">
+        <div class="port-wrap" :title="mbStore.isServerStart ? t('stop_the_service_before_changing_the_por') : t('listen_port')">
           <n-input-number :value="portNumber" :show-button="false"
             :disabled="mbStore.isServerStart"
             :validator="portNumberValidator" size="small" :min="1" :max="65535" placeholder="端口"
-            :format="portNumberFormator" @update:value="inputNumberUpdate" />
+            :format="portNumberFormator" :placeholder="t('port')" @update:value="inputNumberUpdate" />
         </div>
         <n-button type="primary" size="small" class="launch-btn"
           :title="mbStore.serverMode
             ? (mbStore.isServerStart
-              ? '停止服务（已连接客户端会断开）'
-              : ('左键最多 1 人并开服；右键最多 ' + maxClients + ' 人（设置可改）'))
-            : (mbStore.isConnected ? '断开连接' : '连接：输入框须为 ts://…/k…')"
+              ? t('stop_connected_clients_will_drop')
+              : (t('left_click_starts_for_1_person_right_cli') + maxClients + t('change_it_in_settings')))
+            : (mbStore.isConnected ? t('disconnect') : t('connect_the_box_needs_ts_k'))"
           @click="btnLaunch" @contextmenu.prevent="btnLaunchContextMenu">
           {{ launchBtnText }}</n-button>
         <n-button size="small"
-          title="在服务端 / 客户端之间切换（已连接时不可用）"
+          :title="t('switch_server_client_unavailable_while_c')"
           @click="btnChangeMode" :disabled="changeModeBtnStat">
           {{ changeModeBtnText }}</n-button>
         <n-button size="small"
-          title="局域网探测、授权限流/冷却/黑名单、右键启动上限等"
-          @click="openSettings">设置</n-button>
+          :title="t('lan_discovery_auth_limits_and_connection')"
+          @click="openSettings">{{ t('settings') }}</n-button>
       </div>
       <div class="control-row control-row--secondary">
         <div v-if="mbStore.serverMode" class="control-row-left">
           <n-checkbox class="auto-start-chk" size="small"
-            :checked="autoStartServer" title="打开插件后自动启动服务端（不额外弹窗）"
-            @update:checked="onAutoStartChange">启动即开服</n-checkbox>
+            :checked="autoStartServer" :title="t('start_the_server_when_the_plugin_opens_o')"
+            @update:checked="onAutoStartChange">{{ t('start_on_open') }}</n-checkbox>
           <n-checkbox class="custom-pin-chk" size="small" :checked="customPinEnabled"
-            title="开启后每次启动服务端使用同一 8 位 PIN（默认关）"
-            @update:checked="onCustomPinEnabledChange">固定 PIN</n-checkbox>
+            :title="t('use_the_same_8_digit_pin_each_time_the_s')"
+            @update:checked="onCustomPinEnabledChange">{{ t('fixed_pin') }}</n-checkbox>
           <n-input v-model:value="customPinDraft" class="custom-pin-input" size="small" maxlength="8"
-            placeholder="8位数字" title="先输入 8 位数字，再勾选「固定 PIN」"
+            :placeholder="t('s_5745de88')" :title="t('enter_8_digits_then_turn_on_fixed_pin')"
             :allow-input="onlyPinDigits" @blur="onCustomPinBlur" />
-          <span class="send-target-label" title="默认发给所有：App 和网页都收到。只发 App：只给已连接的 App，绝不发网页（无客户端则提示，不回落，避免误发）。只发兼容：只给网页。发给所有时，App 服务没开仍可发网页。">发到</span>
+          <span class="send-target-label" :title="t('default_sends_to_app_and_the_web_page')">{{ t('to') }}</span>
           <n-select class="send-target-select" size="small" :value="sendTargetIndex" :options="sendTargetOptions"
             :consistent-menu-width="false" @update:value="onSendTargetChange" />
-          <span v-if="lanDiscover" class="lan-on-hint" title="探测已开；详细选项在「设置」">探测开</span>
+          <span v-if="lanDiscover" class="lan-on-hint" :title="t('discovery_is_on_details_are_in_settings')">{{ t('lan_on') }}</span>
         </div>
         <div v-else class="control-row-left">
           <n-checkbox class="remember-client-chk" size="small" :checked="rememberClientConnection"
-            title="下次进入客户端模式自动填入上次成功的 IP、端口和 PIN（默认关，不记长密钥）"
-            @update:checked="onRememberClientChange">记住上次连接</n-checkbox>
-          <span v-if="lanDiscover" class="lan-on-hint" title="探测已开；详细选项在「设置」">探测开</span>
+            :title="t('fill_the_last_ip_port_and_pin_next_time_')"
+            @update:checked="onRememberClientChange">{{ t('remember_last') }}</n-checkbox>
+          <span v-if="lanDiscover" class="lan-on-hint" :title="t('discovery_is_on_details_are_in_settings')">{{ t('lan_on') }}</span>
         </div>
       </div>
       <div v-if="!mbStore.serverMode && lanDiscover" class="lan-peers">
         <div class="lan-peers-title">
-          <span v-if="lanProbing" class="lan-probe-light" title="正在探测" aria-hidden="true"></span>
+          <span v-if="lanProbing" class="lan-probe-light" :title="t('looking')" aria-hidden="true"></span>
           <span class="lan-peers-label">{{ lanPeerLabel }}</span>
         </div>
         <button v-for="p in lanPeers" :key="p.host + ':' + p.tcpPort" type="button" class="lan-peer"
@@ -123,267 +123,274 @@
           :title="lanPeerTitle(p)"
           @click="applyLanPeer(p)">
           <span>{{ lanPeerText(p) }}</span>
-          <small v-if="authSasByHost[p.host]" class="lan-peer-sas">核对 {{ authSasByHost[p.host] }} · 再点取消</small>
+          <small v-if="authSasByHost[p.host]" class="lan-peer-sas">{{ t('check') }} {{ authSasByHost[p.host] }} · {{ t('click_again_to_cancel') }}</small>
         </button>
       </div>
       <n-modal v-model:show="showOnlinePanel">
-        <n-card class="session-card" title="在线" :bordered="false" size="small" role="dialog" aria-modal="true">
+        <n-card class="session-card" :title="t('online')" :bordered="false" size="small" role="dialog" aria-modal="true">
           <div class="online-section">
-            <div class="online-section-title">待授权 {{ authPending.length }}</div>
-            <div v-if="!authPending.length" class="session-empty">暂无授权请求</div>
+            <div class="online-section-title">{{ t('pending') }} {{ authPending.length }}</div>
+            <div v-if="!authPending.length" class="session-empty">{{ t('no_requests') }}</div>
             <div v-else class="auth-panel">
               <div v-for="(p, i) in authPending" :key="p.host" class="auth-row"
                 :class="{ 'auth-row--on': sessionFocus === 'auth' && i === authIndex }"
                 @click="sessionFocus = 'auth'; authIndex = i">
                 <div class="auth-name" :title="p.host">
                   <div>{{ p.name }}</div>
-                  <div class="auth-host">{{ p.host }}<template v-if="p.sas"> · 核对 {{ p.sas }}</template></div>
+                  <div class="auth-host">{{ p.host }}<template v-if="p.sas"> · {{ t('check_2') }} {{ p.sas }}</template></div>
                 </div>
                 <span class="auth-actions">
-                  <button type="button" class="auth-btn" title="核对码与对方一致后再允许（Alt+Y）"
-                    @click="onAuthDecide(p.host, 'allow')">允许</button>
-                  <button type="button" class="auth-btn" title="拒绝并进入冷却（Alt+N）"
-                    @click="onAuthDecide(p.host, 'deny')">拒绝</button>
-                  <button type="button" class="auth-btn" title="加入黑名单并拒绝（Alt+B）"
-                    @click="onAuthDecide(p.host, 'blacklist')">拉黑</button>
+                  <button type="button" class="auth-btn" :title="t('allow_after_the_check_codes_match_alt_y')"
+                    @click="onAuthDecide(p.host, 'allow')">{{ t('allow') }}</button>
+                  <button type="button" class="auth-btn" :title="t('deny_and_start_cooldown_alt_n')"
+                    @click="onAuthDecide(p.host, 'deny')">{{ t('deny') }}</button>
+                  <button type="button" class="auth-btn" :title="t('block_and_deny_alt_b')"
+                    @click="onAuthDecide(p.host, 'blacklist')">{{ t('block') }}</button>
                 </span>
               </div>
               <button v-if="authPending.length > 1" type="button" class="auth-btn auth-btn--all"
-                title="拒绝当前全部请求并分别进入冷却"
-                @click="onAuthDenyAll">全部拒绝</button>
+                :title="t('deny_every_request_and_start_cooldown_fo')"
+                @click="onAuthDenyAll">{{ t('deny_all') }}</button>
             </div>
           </div>
           <div class="online-section">
-            <div class="online-section-title">已连接 {{ onlineCount }}{{ onlineCap }}</div>
-            <div v-if="!onlineCount" class="session-empty">还没有客户端</div>
+            <div class="online-section-title">{{ t('connected') }} {{ onlineCount }}{{ onlineCap }}</div>
+            <div v-if="!onlineCount" class="session-empty">{{ t('no_clients_yet') }}</div>
             <div v-else class="auth-panel">
               <div v-for="(c, i) in aliveClients" :key="'app:' + c.host + ':' + c.port" class="auth-row"
                 :class="{ 'auth-row--on': sessionFocus === 'clients' && i === clientIndex }"
                 @click="sessionFocus = 'clients'; clientIndex = i">
                 <div class="auth-name"
-                  :title="'App · ' + (c.name ? '设备名来自授权 · ' : '') + '临时连接口 ' + c.port">
+                  :title="'App · ' + (c.name ? t('name_from_the_access_request') : '') + t('port_2') + c.port">
                   <div>{{ c.label || c.host }}</div>
                   <div class="auth-host">App</div>
                 </div>
                 <span class="auth-actions">
-                  <button type="button" class="auth-btn" :title="'断开 ' + c.host + '（Alt+K）'"
-                    @click="onKick(c.host)">踢下线</button>
-                  <button type="button" class="auth-btn" :title="'拉黑并踢下线 ' + c.host + '（Alt+B）'"
-                    @click="onBlacklistClient(c.host)">拉黑</button>
+                  <button type="button" class="auth-btn" :title="t('disconnect_2') + c.host + '（Alt+K）'"
+                    @click="onKick(c.host)">{{ t('kick') }}</button>
+                  <button type="button" class="auth-btn" :title="t('block_and_kick') + c.host + '（Alt+B）'"
+                    @click="onBlacklistClient(c.host)">{{ t('block') }}</button>
                 </span>
               </div>
               <div v-for="(host, i) in webHosts" :key="'web:' + host + ':' + i" class="auth-row"
                 :class="{ 'auth-row--on': sessionFocus === 'web' && i === webIndex }"
                 @click="sessionFocus = 'web'; webIndex = i">
-                <div class="auth-name" :title="'兼容模式网页 · ' + host">
+                <div class="auth-name" :title="t('web_page') + host">
                   <div>{{ host }}</div>
-                  <div class="auth-host">浏览器</div>
+                  <div class="auth-host">{{ t('browser') }}</div>
                 </div>
                 <span class="auth-actions">
-                  <button type="button" class="auth-btn" :title="'断开 ' + host + '（Alt+K）'"
-                    @click="onKickWeb(i, host)">踢下线</button>
-                  <button type="button" class="auth-btn" :title="'加入网页黑名单并断开 ' + host + '（Alt+B）'"
-                    @click="onBlacklistWeb(i, host)">拉黑</button>
+                  <button type="button" class="auth-btn" :title="t('disconnect_2') + host + '（Alt+K）'"
+                    @click="onKickWeb(i, host)">{{ t('kick') }}</button>
+                  <button type="button" class="auth-btn" :title="t('block_this_browser_and_disconnect') + host + '（Alt+B）'"
+                    @click="onBlacklistWeb(i, host)">{{ t('block') }}</button>
                 </span>
               </div>
               <button v-if="aliveClients.length > 1" type="button" class="auth-btn auth-btn--all"
-                title="断开所有 App 客户端，服务继续运行"
-                @click="onKickAll">全部踢下线 App</button>
+                :title="t('disconnect_every_app_the_service_stays_u')"
+                @click="onKickAll">{{ t('kick_all_apps') }}</button>
               <button v-if="webHosts.length > 1" type="button" class="auth-btn auth-btn--all"
-                title="断开全部网页连接，兼容模式继续运行"
-                @click="onKickWebAll">全部踢下线浏览器</button>
+                :title="t('disconnect_every_browser_web_mode_stays_')"
+                @click="onKickWebAll">{{ t('kick_all_browsers') }}</button>
             </div>
           </div>
-          <div class="auth-keys">Alt+Y 允许 · Alt+N 拒绝 · Alt+B 拉黑 · Alt+K 踢下线 · ↑↓ 换一台。作用在蓝框那台。</div>
+          <div class="auth-keys">{{ t('alt_y_allow_alt_n_deny_alt_b_block_alt_k') }}</div>
         </n-card>
       </n-modal>
       <n-modal v-model:show="showSettings">
-        <n-card class="help-card settings-card" title="设置" :bordered="false" size="small" role="dialog" aria-modal="true">
+        <n-card class="help-card settings-card" :title="t('settings')" :bordered="false" size="small" role="dialog" aria-modal="true">
           <template #header-extra>
             <div class="settings-actions">
-              <n-button size="small" title="探测、授权、端口、固定 PIN、跳转页、记住的连接回到默认。正在运行的服务不中断。"
-                @click="resetSettings">恢复默认</n-button>
-              <n-button size="small" @click="showSettings = false">取消</n-button>
-              <n-button type="primary" size="small" @click="saveSettings">保存</n-button>
+              <n-button size="small" :title="t('reset_discovery_auth_port_pin_bounce_pag')"
+                @click="resetSettings">{{ t('reset') }}</n-button>
+              <n-button size="small" @click="showSettings = false">{{ t('cancel') }}</n-button>
+              <n-button type="primary" size="small" @click="saveSettings">{{ t('save') }}</n-button>
             </div>
           </template>
           <div class="settings-form">
             <div class="settings-tabs">
               <button type="button" class="web-chip" :class="{ on: settingsPage === 'general' }"
-                @click="settingsPage = 'general'">一般</button>
+                @click="settingsPage = 'general'">{{ t('general') }}</button>
               <button type="button" class="web-chip" :class="{ on: settingsPage === 'web' }"
-                @click="settingsPage = 'web'">兼容模式</button>
+                @click="settingsPage = 'web'">{{ t('web') }}</button>
             </div>
             <div class="settings-body">
             <div v-show="settingsPage === 'general'" class="settings-page">
+            <label class="settings-row">{{ t('language') }}
+              <span class="pin-unit">
+                <button type="button" class="web-chip" :class="{ on: uiLang === 'zh' }" @click="chooseLang('zh')">中文</button>
+                <button type="button" class="web-chip" :class="{ on: uiLang === 'en' }" @click="chooseLang('en')">English</button>
+              </span>
+            </label>
+            <div class="settings-note">{{ t('chinese_by_default_a_click_previews_save') }}</div>
             <n-checkbox :checked="draftLanDiscover"
-              title="默认关。打开后可被发现，并允许客户端请求临时授权（须本机点允许）。"
-              @update:checked="onDraftLanDiscover">局域网探测</n-checkbox>
+              :title="t('off_by_default_others_can_see_this_devic')"
+              @update:checked="onDraftLanDiscover">{{ t('lan_discovery') }}</n-checkbox>
             <n-checkbox :checked="draftLanPause" :disabled="!draftLanDiscover"
-              title="默认开。已有连接时暂停广播和探测，授权仍然收。"
-              @update:checked="onDraftLanPause">有连接时关闭探测</n-checkbox>
+              :title="t('on_by_default_pause_discovery_while_some')"
+              @update:checked="onDraftLanPause">{{ t('pause_discovery_while_connected') }}</n-checkbox>
             <n-checkbox :checked="draftLanAnnounce" :disabled="!draftLanDiscover"
-              title="默认开，大约每 1 秒广播一次。关掉后不主动喊，只在别人发探测时回复。"
-              @update:checked="onDraftLanAnnounce">主动广播在线</n-checkbox>
+              :title="t('on_by_default_about_once_a_second_off_me')"
+              @update:checked="onDraftLanAnnounce">{{ t('announce_online') }}</n-checkbox>
             <n-checkbox :checked="draftLanFollow" :disabled="!draftLanDiscover"
-              title="默认开。开着时探测 UDP 口等于连接端口，下面的输入框禁用。"
-              @update:checked="onDraftLanFollow">探测端口跟随连接端口</n-checkbox>
-            <label class="settings-row" title="和连接同一端口号，默认 54300，协议是 UDP。两端要一致。防火墙若只放了 TCP，还要放行 UDP。">探测端口
+              :title="t('on_by_default_the_udp_discovery_port_mat')"
+              @update:checked="onDraftLanFollow">{{ t('discovery_port_follows_listen_port') }}</n-checkbox>
+            <label class="settings-row" :title="t('same_number_as_the_connection_default_54')">{{ t('discovery_port') }}
               <n-input-number v-model:value="draftLanPort" :min="1" :max="65535" :show-button="false"
                 size="small" :disabled="!draftLanDiscover || draftLanFollow" />
             </label>
-            <label class="settings-row" title="1–64。左键启动仍为 1 人；右键启动用此上限。下次启动生效。">右键启动最多客户端
+            <label class="settings-row" :title="t('s_95207bc5')">{{ t('right_click_client_cap') }}
               <n-input-number v-model:value="draftMaxClients" :min="1" :max="64" :show-button="false" size="small" />
             </label>
-            <label class="settings-row" title="同一 IP 每分钟最多几条授权请求；超出静默拒绝。默认 3。">授权限流（次/分·IP）
+            <label class="settings-row" :title="t('how_many_access_requests_one_ip_may_send')">{{ t('auth_rate_per_min_ip') }}
               <n-input-number v-model:value="draftAuthRate" :min="1" :max="60" :show-button="false" size="small" />
             </label>
-            <label class="settings-row" title="点「拒绝」后该 IP 冷却期内静默拒绝。0=不冷却，默认 10。改短对已经在冷却的地址立刻生效。">拒绝后冷却（秒）
+            <label class="settings-row" :title="t('after_deny_that_ip_stays_quiet_0_means_n')">{{ t('deny_cooldown_sec') }}
               <n-input-number v-model:value="draftAuthCool" :min="0" :max="86400" :show-button="false" size="small" />
             </label>
             <div class="settings-bl">
-              <div class="settings-bl-title" title="名单内 IP 的授权请求一律静默拒绝">授权黑名单</div>
+              <div class="settings-bl-title" :title="t('listed_addresses_are_refused_quietly')">{{ t('auth_blocklist') }}</div>
               <div class="settings-bl-list">
-                <div v-if="draftBlacklistItems.length === 0" class="settings-bl-empty">（空）</div>
+                <div v-if="draftBlacklistItems.length === 0" class="settings-bl-empty">{{ t('empty') }}</div>
                 <div v-for="ip in draftBlacklistVisible" :key="ip" class="settings-bl-row">
-                  <button type="button" class="settings-bl-ip" :title="'点击编辑 ' + ip"
+                  <button type="button" class="settings-bl-ip" :title="t('click_to_edit') + ip"
                     @click="startBlacklistEdit(ip)">{{ ip }}</button>
-                  <button type="button" class="settings-bl-del" title="删除这条"
+                  <button type="button" class="settings-bl-del" :title="t('remove_this_line')"
                     @click="removeBlacklistItem(ip)">×</button>
                 </div>
               </div>
-              <n-input v-model:value="draftBlacklistInput" size="small" placeholder="输入 IP，回车添加"
-                title="IPv4/IPv6；点上面条目可改，再回车确认。也可在待授权点「拉黑」"
+              <n-input v-model:value="draftBlacklistInput" size="small" :placeholder="t('ip_then_enter')"
+                :title="t('ipv4_or_ipv6_click_a_row_to_edit_then_en')"
                 @keydown.enter.prevent="commitBlacklistInput" />
-              <div class="settings-bl-tip">点条目编辑，右侧 × 整条删除。只拦 App。</div>
+              <div class="settings-bl-tip">{{ t('click_a_row_to_edit_removes_it_app_only') }}</div>
             </div>
             <n-checkbox :checked="draftPinRotate" :disabled="customPinEnabled"
-              title="默认关。和主界面「固定 PIN」互斥。只换 PIN，长密钥和扫码链接不变，已连接不断开。"
-              @update:checked="onDraftPinRotate">App PIN 周期更换</n-checkbox>
-            <label class="settings-row" title="秒：10–1800。分钟：1–30 的整数。不足 1 分钟请用秒。默认 30 秒。周期更换关掉，或固定 PIN 开着时，这项不可改。">更换间隔
+              :title="t('off_by_default_exclusive_with_fixed_pin_')"
+              @update:checked="onDraftPinRotate">{{ t('rotate_app_pin') }}</n-checkbox>
+            <label class="settings-row" :title="t('seconds_10_1800_minutes_1_30_use_seconds')">{{ t('interval') }}
               <span class="pin-unit">
                 <n-input-number v-model:value="draftPinRotateAmount" :show-button="false" size="small"
                   :disabled="customPinEnabled || !draftPinRotate" />
                 <button type="button" class="web-chip" :class="{ on: draftPinUnit === 'sec' }"
-                  :disabled="customPinEnabled || !draftPinRotate" @click="setPinUnit('sec')">秒</button>
+                  :disabled="customPinEnabled || !draftPinRotate" @click="setPinUnit('sec')">{{ t('sec') }}</button>
                 <button type="button" class="web-chip" :class="{ on: draftPinUnit === 'min' }"
-                  :disabled="customPinEnabled || !draftPinRotate" @click="setPinUnit('min')">分钟</button>
+                  :disabled="customPinEnabled || !draftPinRotate" @click="setPinUnit('min')">{{ t('min') }}</button>
               </span>
             </label>
-            <div class="settings-note">周期更换默认关，间隔默认 30 秒。秒 10–1800，分钟 1–30。关掉周期更换，或固定 PIN 开着时，间隔不可改。</div>
+            <div class="settings-note">{{ t('rotate_is_off_by_default_interval_30_sec') }}</div>
             <n-checkbox :checked="draftPinSync" :disabled="customPinEnabled"
-              title="默认关。打开后，兼容模式的短码更换间隔跟这里的数字，那边不用再填。"
-              @update:checked="onDraftPinSync">同步更换周期到兼容模式</n-checkbox>
-            <div class="settings-note">默认关。打开后兼容模式里的短码间隔跟上面走。</div>
+              :title="t('off_by_default_the_web_short_code_interv')"
+              @update:checked="onDraftPinSync">{{ t('sync_interval_to_web_mode') }}</n-checkbox>
+            <div class="settings-note">{{ t('off_by_default_when_on_the_web_short_cod') }}</div>
             </div>
             <div v-show="settingsPage === 'web'" class="settings-page">
             <n-checkbox :checked="draftWebExclusive"
-              title="默认关，两个可以同时开。打开后，开网页会停 App 服务，开 App 服务会停网页。"
-              @update:checked="onDraftWebExclusive">兼容模式与 App 互斥</n-checkbox>
+              :title="t('off_by_default_when_on_starting_the_web_')"
+              @update:checked="onDraftWebExclusive">{{ t('web_and_app_are_exclusive') }}</n-checkbox>
             <n-checkbox :checked="draftShortCode"
-              title="默认关。开后浏览器可只打开 IP 和网页端口，再输入兼容窗口里的 8 位网页短码。不是 App 的 PIN。"
-              @update:checked="onDraftShortCode">允许短码进页</n-checkbox>
+              :title="t('off_by_default_a_browser_can_open_the_ad')"
+              @update:checked="onDraftShortCode">{{ t('allow_short_code') }}</n-checkbox>
             <n-checkbox :checked="draftShortRotate" :disabled="!draftShortCode"
-              title="默认关。到点只换短码，不踢已经进页的浏览器。"
-              @update:checked="onDraftShortRotate">网页短码周期更换</n-checkbox>
-            <label class="settings-row" title="秒：10–1800。分钟：1–30。默认 180 秒。勾了同步后跟随 PIN 间隔。">短码更换间隔
+              :title="t('off_by_default_only_the_code_changes_ope')"
+              @update:checked="onDraftShortRotate">{{ t('rotate_web_short_code') }}</n-checkbox>
+            <label class="settings-row" :title="t('seconds_10_1800_minutes_1_30_default_180')">{{ t('short_code_interval') }}
               <span class="pin-unit">
                 <n-input-number v-model:value="draftShortRotateAmount" :show-button="false" size="small"
                   :disabled="!draftShortCode || !draftShortRotate || draftPinSync" />
                 <button type="button" class="web-chip" :class="{ on: draftShortUnit === 'sec' }"
-                  :disabled="!draftShortCode || !draftShortRotate || draftPinSync" @click="setShortUnit('sec')">秒</button>
+                  :disabled="!draftShortCode || !draftShortRotate || draftPinSync" @click="setShortUnit('sec')">{{ t('sec') }}</button>
                 <button type="button" class="web-chip" :class="{ on: draftShortUnit === 'min' }"
-                  :disabled="!draftShortCode || !draftShortRotate || draftPinSync" @click="setShortUnit('min')">分钟</button>
+                  :disabled="!draftShortCode || !draftShortRotate || draftPinSync" @click="setShortUnit('min')">{{ t('min') }}</button>
               </span>
             </label>
-            <div class="settings-note">短码默认关，更换默认关，间隔默认 180 秒。同步开着时这里跟随一般模式的 PIN 间隔。</div>
+            <div class="settings-note">{{ t('short_code_and_rotate_are_off_by_default') }}</div>
             <n-checkbox :checked="draftWebBounce"
-              title="默认关。打开后，兼容模式的二维码、复制和浏览器打开的是跳转页，再进局域网。只包内网地址。"
-              @update:checked="onDraftWebBounce">扫码经公网跳转</n-checkbox>
+              :title="t('off_by_default_the_qr_copy_and_browser_o')"
+              @update:checked="onDraftWebBounce">{{ t('scan_via_public_bounce') }}</n-checkbox>
             <label class="settings-row settings-bounce"
-              title="可只填域名，如 example.com。默认 https，写了 http:// 才用 http。没写路径用 /r.html，写了路径就按你的。">跳转页
+              :title="t('a_domain_is_enough_such_as_example_com_d')">{{ t('bounce_page') }}
               <n-input v-model:value="draftWebBounceBase" size="small" placeholder="example.com" />
             </label>
             <div class="settings-bl">
-              <div class="settings-bl-title" title="名单内 IP 访问兼容模式网页一律 403；已连上的长连接会被踢掉。和授权黑名单分开。">兼容模式网页黑名单</div>
+              <div class="settings-bl-title" :title="t('listed_addresses_get_403_and_their_conne')">{{ t('web_page_blocklist') }}</div>
               <div class="settings-bl-list">
-                <div v-if="draftWebBlacklistItems.length === 0" class="settings-bl-empty">（空）</div>
+                <div v-if="draftWebBlacklistItems.length === 0" class="settings-bl-empty">{{ t('empty') }}</div>
                 <div v-for="ip in draftWebBlacklistVisible" :key="'w:' + ip" class="settings-bl-row">
-                  <button type="button" class="settings-bl-ip" :title="'点击编辑 ' + ip"
+                  <button type="button" class="settings-bl-ip" :title="t('click_to_edit') + ip"
                     @click="startWebBlacklistEdit(ip)">{{ ip }}</button>
-                  <button type="button" class="settings-bl-del" title="删除这条"
+                  <button type="button" class="settings-bl-del" :title="t('remove_this_line')"
                     @click="removeWebBlacklistItem(ip)">×</button>
                 </div>
               </div>
-              <n-input v-model:value="draftWebBlacklistInput" size="small" placeholder="输入 IP，回车添加"
-                title="只拦兼容模式网页；App 授权另有上面的授权黑名单。也可在「浏览器」里点「拉黑」"
+              <n-input v-model:value="draftWebBlacklistInput" size="small" :placeholder="t('ip_then_enter')"
+                :title="t('web_page_only_app_access_has_its_own_lis')"
                 @keydown.enter.prevent="commitWebBlacklistInput" />
-              <div class="settings-bl-tip">点条目编辑，右侧 × 整条删除</div>
+              <div class="settings-bl-tip">{{ t('click_a_row_to_edit_removes_it') }}</div>
             </div>
             </div>
-            <div class="settings-hint">平时请扫码。打开探测后：客户端点设备会进「待授权」，两边先显示同一串核对码，对得上再点允许。授权优先走 TCP。限流/冷却/黑名单防骚扰。默认探测口跟着连接端口。拉黑 App 只拒 App，拉黑网页只拒兼容模式。短码和 PIN 不是同一个数。</div>
+            <div class="settings-hint">{{ t('scan_the_qr_in_normal_use_with_discovery') }}</div>
             </div>
           </div>
         </n-card>
       </n-modal>
       <n-modal v-model:show="showWeb">
-        <n-card class="web-card" title="兼容模式" :bordered="false" size="small" role="dialog" aria-modal="true">
+        <n-card class="web-card" :title="t('web')" :bordered="false" size="small" role="dialog" aria-modal="true">
           <div class="web-ways">
-            <button type="button" class="web-chip" :class="{ on: webWay === 'A' }" @click="selectWebWay('A')">A 明文</button>
-            <button type="button" class="web-chip" :class="{ on: webWay === 'B' }" @click="selectWebWay('B')">B 加密</button>
-            <button type="button" class="web-chip" :class="{ on: webWay === 'C' }" @click="selectWebWay('C')">C 证书</button>
+            <button type="button" class="web-chip" :class="{ on: webWay === 'A' }" @click="selectWebWay('A')">{{ t('a_plain') }}</button>
+            <button type="button" class="web-chip" :class="{ on: webWay === 'B' }" @click="selectWebWay('B')">{{ t('b_encrypted') }}</button>
+            <button type="button" class="web-chip" :class="{ on: webWay === 'C' }" @click="selectWebWay('C')">{{ t('c_cert') }}</button>
           </div>
           <div class="web-hint">{{ webHint }}</div>
           <n-input-number class="web-port" :value="webPort" :show-button="false" size="small"
-            :min="1" :max="65535" placeholder="端口" @update:value="onWebPort" />
+            :min="1" :max="65535" :placeholder="t('port')" @update:value="onWebPort" />
           <n-button type="primary" size="small" class="web-go" @click="toggleWebBridge">{{ webPowerLabel }}</n-button>
-          <n-button v-if="webWay === 'C'" size="small" class="web-go web-side" @click="revealWebCa">根证书</n-button>
+          <n-button v-if="webWay === 'C'" size="small" class="web-go web-side" @click="revealWebCa">{{ t('root_cert') }}</n-button>
           <div class="web-state">{{ webState }}</div>
-          <button v-if="webShortText" type="button" class="web-short" title="点击复制网页短码"
+          <button v-if="webShortText" type="button" class="web-short" :title="t('click_to_copy_the_web_code')"
             @click="copyWebShort">{{ webShortText }}</button>
           <div class="web-actions">
-            <n-button size="small" @click="copyWebLink">复制链接</n-button>
-            <n-button size="small" @click="openWebLink">浏览器</n-button>
-            <n-button size="small" title="作废当前二维码，换一套会话" @click="refreshWeb">换会话</n-button>
+            <n-button size="small" @click="copyWebLink">{{ t('copy_link') }}</n-button>
+            <n-button size="small" @click="openWebLink">{{ t('browser') }}</n-button>
+            <n-button size="small" :title="t('drop_this_qr_and_start_a_new_session')" @click="refreshWeb">{{ t('new_session') }}</n-button>
           </div>
-          <div class="web-hint">用二维码打开，不要手打地址。点「发送」或 Ctrl+Enter 按「发到」规则投送。A / B / C 同时只开一档。设置里可开与 App 互斥。</div>
-          <img v-if="webQr" class="web-qr" :src="webQr" alt="兼容模式二维码" />
+          <div class="web-hint">{{ t('open_with_the_qr_code_send_and_ctrl_ente') }}</div>
+          <img v-if="webQr" class="web-qr" :src="webQr" :alt="t('web_qr_code')" />
           <div v-else class="web-qr web-qr--empty">{{ webQrEmpty }}</div>
         </n-card>
       </n-modal>
       <n-modal v-model:show="showHelp">
-        <n-card class="help-card" title="帮助" :bordered="false" size="small" role="dialog" aria-modal="true">
+        <n-card class="help-card" :title="t('help')" :bordered="false" size="small" role="dialog" aria-modal="true">
           <pre class="help-text">{{ helpText }}</pre>
         </n-card>
       </n-modal>
       <n-modal v-model:show="showModal" class="about-modal" :auto-focus="false">
-        <n-card class="about-card" title="关于" :bordered="false" size="small" role="dialog" aria-modal="true">
-          <div class="about-line">名称：{{ mbStore.appName }}</div>
-          <div class="about-line">作者：{{ mbStore.author }}</div>
-          <div class="about-line">版本：{{ mbStore.version }}</div>
+        <n-card class="about-card" :title="t('about')" :bordered="false" size="small" role="dialog" aria-modal="true">
+          <div class="about-line">{{ t('name') }}：{{ mbStore.appName }}</div>
+          <div class="about-line">{{ t('author') }}：{{ mbStore.author }}</div>
+          <div class="about-line">{{ t('version') }}：{{ mbStore.version }}</div>
           <div class="about-download">
-            <div class="about-download-title">Android 客户端下载</div>
+            <div class="about-download-title">{{ t('android_download') }}</div>
             <div class="about-download-links">
               <div class="about-link-wrap"
                 @mouseenter="onDownloadHover('github')" @mouseleave="onDownloadLeave">
                 <button type="button" class="about-link" @click="openAndroidGithub">GitHub</button>
                 <div v-if="hoverDownloadQr === 'github'" class="about-qr-pop">
-                  <img v-if="downloadQrSrc.github" class="about-qr-img" :src="downloadQrSrc.github" alt="GitHub 下载" width="80" height="80" />
-                  <span v-else class="about-qr-hint">加载中…</span>
-                  <span v-if="downloadQrSrc.github" class="about-qr-hint">扫码下载</span>
+                  <img v-if="downloadQrSrc.github" class="about-qr-img" :src="downloadQrSrc.github" alt="GitHub" width="80" height="80" />
+                  <span v-else class="about-qr-hint">{{ t('loading') }}</span>
+                  <span v-if="downloadQrSrc.github" class="about-qr-hint">{{ t('scan_to_download') }}</span>
                 </div>
               </div>
               <div class="about-link-wrap"
                 @mouseenter="onDownloadHover('gitee')" @mouseleave="onDownloadLeave">
                 <button type="button" class="about-link" @click="openAndroidGitee">Gitee</button>
                 <div v-if="hoverDownloadQr === 'gitee'" class="about-qr-pop">
-                  <img v-if="downloadQrSrc.gitee" class="about-qr-img" :src="downloadQrSrc.gitee" alt="Gitee 下载" width="80" height="80" />
-                  <span v-else class="about-qr-hint">加载中…</span>
-                  <span v-if="downloadQrSrc.gitee" class="about-qr-hint">扫码下载</span>
+                  <img v-if="downloadQrSrc.gitee" class="about-qr-img" :src="downloadQrSrc.gitee" alt="Gitee" width="80" height="80" />
+                  <span v-else class="about-qr-hint">{{ t('loading') }}</span>
+                  <span v-if="downloadQrSrc.gitee" class="about-qr-hint">{{ t('scan_to_download') }}</span>
                 </div>
               </div>
             </div>
-            <div class="about-download-note">悬停看二维码 · 点击用浏览器打开</div>
+            <div class="about-download-note">{{ t('hover_for_a_qr_code_click_to_open_in_a_b') }}</div>
           </div>
         </n-card>
       </n-modal>
@@ -393,7 +400,7 @@
         </n-card>
       </n-modal>
     </div>
-    <div v-if="dragging" class="drop-mask">放到这里加入待发</div>
+    <div v-if="dragging" class="drop-mask">{{ t('drop_here_to_queue') }}</div>
   </div>
 </template>
 
@@ -406,6 +413,7 @@ import { useQrStore } from '../stores/qrStore'
 import { useMessage } from 'naive-ui'
 import * as js from "../js/tsc"
 import * as settings from "../js/settings"
+import { t, user, uiLang, applyUiLang, helpBody } from "../js/i18n"
 import { ANDROID_DOWNLOAD, openExternalUrl, ensureLinkQrImg } from "../js/links"
 import {
   headerWebVisible,
@@ -424,15 +432,24 @@ const qrStore = useQrStore();
 // 弹窗
 // const message = useMessage();
 // 为了在setup外使用
+function localizeMessage(raw) {
+  const call = (kind) => (msg) => raw[kind](user(msg));
+  return {
+    error: call("error"),
+    success: call("success"),
+    warning: call("warning"),
+    info: call("info"),
+  };
+}
 try {
-  window.$message = useMessage();
+  window.$message = localizeMessage(useMessage());
 } catch (e) {
   console.error("useMessage failed:", e);
   window.$message = {
-    error: (msg) => console.error(msg),
-    success: (msg) => console.log(msg),
-    warning: (msg) => console.warn(msg),
-    info: (msg) => console.log(msg),
+    error: (msg) => console.error(user(msg)),
+    success: (msg) => console.log(user(msg)),
+    warning: (msg) => console.warn(user(msg)),
+    info: (msg) => console.log(user(msg)),
   };
 }
 
@@ -509,11 +526,14 @@ const onAutoStartChange = (checked) => {
 
 const customPinEnabled = ref(settings.getCustomPinEnabled());
 const customPinDraft = ref(settings.getCustomPin());
-const sendTargetOptions = [
-  { label: "只发 App", value: 0 },
-  { label: "只发兼容", value: 1 },
-  { label: "发给所有", value: 2 },
-];
+const sendTargetOptions = computed(() => {
+  uiLang.value;
+  return [
+    { label: t('app_only'), value: 0 },
+    { label: t('web_only'), value: 1 },
+    { label: t('both'), value: 2 },
+  ];
+});
 const sendTargetIndex = ref(settings.getSendTargetIndex());
 const rememberClientConnection = ref(settings.getRememberClientConnection());
 const lanDiscover = ref(settings.getLanDiscover());
@@ -553,6 +573,13 @@ const draftBlacklistVisible = computed(() =>
   draftBlacklistItems.value.filter((ip) => ip !== draftBlacklistEditing.value)
 );
 const settingsPage = ref("general");
+let langSnap = "zh";
+let langCommitted = false;
+function chooseLang(lang) {
+  const next = lang === "en" ? "en" : "zh";
+  settings.setUiLang(next);
+  applyUiLang(next);
+}
 const draftWebExclusive = ref(settings.getWebAppExclusive());
 const draftWebBounce = ref(settings.getWebBounceEnabled());
 const draftWebBounceBase = ref(settings.getWebBounceBase());
@@ -591,12 +618,14 @@ const draftWebBlacklistVisible = computed(() =>
 );
 const lanPeerLabel = computed(() => {
   if (lanPaused.value) {
-    return "已连接，探测已暂停";
+    return t('connected_discovery_is_paused');
   }
   if (lanBindError.value) {
-    return lanBindError.value;
+    return user(lanBindError.value);
   }
-  return lanPeers.value.length ? "局域网设备（点一下请求授权）" : "正在探测…还没看到其他 TextSend";
+  return lanPeers.value.length
+    ? t('lan_devices_click_to_ask_for_access')
+    : t('looking_no_other_textsend_yet');
 });
 
 /** 和电脑端 / 安卓一样：探测进行中标题前一颗灯慢慢亮灭。 */
@@ -623,18 +652,18 @@ function lanPeerSameDevice(p) {
 
 function lanPeerText(p) {
   const base = `${p.name ? p.name + "  " : ""}${p.host}:${p.tcpPort}`;
-  return lanPeerSameDevice(p) ? `${base}  （可能是同一设备）` : base;
+  return lanPeerSameDevice(p) ? `${base}  ` + t('maybe_the_same_device') : base;
 }
 
 function lanPeerTitle(p) {
   const sas = authSasByHost.value[p.host];
   if (sas) {
-    return "核对码 " + sas + "。再点这一台取消申请";
+    return t('check_code') + sas + t('click_again_to_cancel_2');
   }
   if (lanPeerSameDevice(p)) {
-    return "实例号相同，多半是同一进程的多网卡。点一下请求授权";
+    return t('same_instance_id_likely_one_process_on_s');
   }
-  return "点一下：请求服务端临时授权（免输 PIN）；已有 PIN/密钥则直接连";
+  return t('click_to_ask_for_access_without_a_pin_an');
 }
 
 const pushLanState = () => {
@@ -817,6 +846,9 @@ const onDraftLanFollow = (checked) => {
 
 const openSettings = () => {
   settingsPage.value = "general";
+  langSnap = settings.getUiLang();
+  langCommitted = false;
+  applyUiLang(langSnap);
   draftWebExclusive.value = settings.getWebAppExclusive();
   draftWebBounce.value = settings.getWebBounceEnabled();
   draftWebBounceBase.value = settings.getWebBounceBase();
@@ -1044,10 +1076,11 @@ const saveSettings = () => {
   if (mbStore.isServerStart) {
     mbStore.maxConnections = maxClients.value;
   }
+  langCommitted = true;
   showSettings.value = false;
   pushLanState();
   refreshWebUi();
-  window.$message && window.$message.success("设置已保存并生效");
+  window.$message && window.$message.success(t('settings_saved'));
 };
 
 const resetSettings = () => {
@@ -1058,6 +1091,8 @@ const resetSettings = () => {
     return;
   }
   window.resetTextsendSettings();
+  langCommitted = true;
+  applyUiLang("zh");
   autoStartServer.value = settings.getAutoStartServer();
   customPinEnabled.value = settings.getCustomPinEnabled();
   customPinDraft.value = settings.getCustomPin();
@@ -1478,12 +1513,12 @@ const onlineBtnText = computed(() => {
   const pending = authPending.value.length;
   const online = onlineCount.value;
   if (online === 0 && pending === 0 && !mbStore.isServerStart && !webRunning.value) {
-    return "在线 —";
+    return t('online_2');
   }
   if (pending > 0) {
-    return "待授权 " + pending + " · 在线 " + online;
+    return t('pending_2') + pending + t('online_3') + online;
   }
-  return "在线 " + online;
+  return t('online_4') + online;
 });
 
 const webActiveWay = computed(() => {
@@ -1503,19 +1538,19 @@ const webBrief = computed(() => {
   const port = Number.isFinite(p) && p > 0 ? p : webPort.value;
   const sess = typeof window.webBridgeHasSession === "function" && window.webBridgeHasSession();
   if (!sess) {
-    return "Web " + way + " :" + port + " 过期";
+    return "Web " + way + " :" + port + t('expired');
   }
   return "Web " + way + " :" + port + " ×" + webListeners.value;
 });
 
 const webPowerLabel = computed(() => {
   if (!webRunning.value) {
-    return "启动";
+    return t('start');
   }
   if (webActiveWay.value && webActiveWay.value !== webWay.value) {
-    return "切换到 " + webWay.value;
+    return t('switch_to') + webWay.value;
   }
-  return "停止";
+  return t('stop');
 });
 
 const sendCurrentText = async () => {
@@ -1686,13 +1721,13 @@ const canClearQueue = computed(() => queueItems.value.length > 0 && !fileBusy.va
 const progressLabel = computed(() => {
   const p = fileStat.value.progress;
   if (!p) {
-    return queueItems.value.length ? `待发 ${queueItems.value.length}` : "";
+    return queueItems.value.length ? t('queued_2') + queueItems.value.length : "";
   }
   const pct = p.total > 0 ? Math.min(100, Math.round(p.done * 100 / p.total)) : 0;
   const xy = p.of > 1 ? `${p.seq}/${p.of} ` : "";
-  const dir = p.incoming ? "收" : "发";
+  const dir = p.incoming ? t('in') : t('out');
   if (p.phase === "awaiting") {
-    return `${dir} ${xy}${p.name} 等待对方确认…`;
+    return `${dir} ${xy}${p.name} ` + t('waiting_for_the_other_side');
   }
   const spd = formatSpeed(p.speed);
   return `${dir} ${xy}${p.name} ${pct}% ${spd}`;
@@ -1726,34 +1761,34 @@ const formatSpeed = (n) => {
 
 const webHint = computed(() => {
   if (webWay.value === "A") {
-    return "明文，靠扫码令牌。和 B、C 不能同时开。";
+    return t('plain_text_scan_token_cannot_run_with_b_');
   }
   if (webWay.value === "C") {
-    return "HTTPS，正文仍加密。根证书可选，不装时浏览器会提示不受信任。和 A、B 不能同时开。";
+    return t('https_body_still_encrypted_root_cert_is_');
   }
-  return "正文加密。和 A、C 不能同时开。";
+  return t('encrypted_body_cannot_run_with_a_or_c');
 });
 
 const webState = computed(() => {
   if (!webRunning.value) {
-    return "未启动。ts:// 不受影响。";
+    return t('not_running_ts_is_unchanged');
   }
   const active = webActiveWay.value || webWay.value;
   const port = (typeof window.webBridgePort === "function" && window.webBridgePort()) || webPort.value;
   if (active !== webWay.value) {
-    return "当前在跑 " + active + "（:" + port + "）。在此启动会关掉它。";
+    return t('running') + active + " (:" + port + t('starting_here_stops_it');
   }
   if (!webUrl.value) {
     if (webQrNote.value) {
       return webQrNote.value;
     }
-    return "网页 " + active + "  0.0.0.0:" + port + "  ·  会话已过期";
+    return t('web_2') + active + "  0.0.0.0:" + port + t('session_expired');
   }
-  const via = webViaBounce.value ? "  ·  二维码经跳转页" : "";
-  return "网页 " + active + "  0.0.0.0:" + port + "  ·  浏览器 " + webListeners.value + via;
+  const via = webViaBounce.value ? t('qr_uses_bounce_page') : "";
+  return t('web_2') + active + "  0.0.0.0:" + port + t('browsers') + webListeners.value + via;
 });
 
-const webQrEmpty = computed(() => webQrNote.value || "未启动。ts:// 不受影响。");
+const webQrEmpty = computed(() => webQrNote.value || t('not_running_ts_is_unchanged'));
 
 const onWebPort = (value) => {
   const n = Number(value);
@@ -1791,12 +1826,12 @@ const refreshWebUi = () => {
       url = bounced;
     } else {
       url = "";
-      note = (typeof window.webBounceBlocked === "function" && window.webBounceBlocked()) || "跳转页地址无效";
+      note = user((typeof window.webBounceBlocked === "function" && window.webBounceBlocked()) || "跳转页地址无效");
     }
   }
   webQrNote.value = note;
   webViaBounce.value = !!(lan && url && url !== lan);
-  webShortText.value = typeof window.webShortCodeText === "function" ? (window.webShortCodeText() || "") : "";
+  webShortText.value = user(typeof window.webShortCodeText === "function" ? (window.webShortCodeText() || "") : "");
   if (url !== webUrl.value) {
     webUrl.value = url;
     webQr.value = "";
@@ -2058,7 +2093,7 @@ const pasteSizeText = computed(() => {
   }
   return p.width && p.height ? `${p.width}×${p.height}` : "";
 });
-const pasteBigTitle = computed(() => pasteSizeText.value ? `查看大图  ${pasteSizeText.value}` : "查看大图");
+const pasteBigTitle = computed(() => pasteSizeText.value ? t('picture_2') + pasteSizeText.value : t('picture_3'));
 
 const clearPastePreview = () => {
   pastePreview.value = null;
@@ -2184,7 +2219,15 @@ const tryConsumePendingTsUri = () => {
   }
 };
 
+watch(showSettings, (open) => {
+  if (!open && !langCommitted) {
+    settings.setUiLang(langSnap);
+    applyUiLang(langSnap);
+  }
+});
+
 onMounted(() => {
+  applyUiLang(settings.getUiLang());
   setHeaderHandlers({
     web: () => openWebBridge(),
     help: () => btnHelp(),
@@ -2272,45 +2315,28 @@ let portNumber = computed(() => tsStore.portNumber);
 // 是否显示About / 帮助
 let showModal = ref(false);
 let showHelp = ref(false);
-const helpText = `TextSend uTools  ·  局域网即时投送  ·  ${mbStore.version}
-
-—— 按钮 ——
-· 「启动」左键：最多 1 人。右键：最多 N 人（设置里改，默认 7）。再点是停止。
-· 「发送」：有图片预览先发图；有待发就发文件；否则发输入框里的文字。只开兼容模式也能发。
-· 「文件」左键选文件；右键或 Shift+左键选文件夹。选完先进待发，点「发送」才传。
-· 「取消」：停这一轮。待发还在。
-· 「清空」：清掉待发列表，不影响正在传的。
-· 「切换」：服务端 / 客户端。发送只用顶栏「发送」。客户端粘贴 ts:// 后点「连接」。
-· 「在线」：待授权、App 和浏览器在同一张列表。先对核对码，再允许 / 拒绝 / 拉黑。对话框打开时 Alt+Y 允许、Alt+N 拒绝、Alt+B 拉黑、Alt+K 踢下线，↑↓ 换蓝框那一台。客户端再点同一台设备取消申请。
-· 「设置」：探测、主动广播、探测口跟随连接口、限流、冷却、授权黑名单、兼容模式网页黑名单、与 App 互斥、扫码经公网跳转、右键启动人数。跳转页可只填域名，默认 https，没写路径用 /r.html。
-· 顶栏「帮助」：本页。「关于」：版本和手机端下载。
-· 顶栏「兼容模式」：给浏览器。A 明文、B 加密、C 证书，端口默认 54301，和 ts:// 的 54300 分开，同时只开一档。切档再点「切换到 X」会关掉当前档。C 可下根证书。点「发送」或 Ctrl+Enter 按「发到」规则投送。
-
-—— 连上 ——
-· 选好本机局域网 IP 和端口，点「启动」。左侧出现二维码和 PIN。
-· 可勾选「启动即开服」 / 「固定 PIN」（默认关）。「发到」默认发给所有；只发 App（绝不进网页，无客户端则提示）/ 只发兼容 / 发给所有。
-· 点「切换」到客户端：粘贴 ts://IP/kPIN（端口可省略），再点「连接」。
-· 也可在 uTools 主搜索框直接粘贴 ts://… ，选「用 TextSend 连接」会自动打开并连接。
-· 「局域网探测」（默认关）：点设备请求临时授权（免输 PIN，须对方在「待授权」允许）。两边会显示同一串核对码，对得上再允许。再点同一台取消。
-· 连接和探测默认都用 54300，探测口默认跟着连接端口。连接和授权是 TCP，发现设备是 UDP。防火墙若只放了 TCP，还要放行 UDP 54300。「有连接时关闭」默认开，「主动广播」默认开。
-
-—— 在线 / 设置 ——
-· 顶栏点「在线」打开对话框，再允许 / 拒绝 / 拉黑，或踢下线。
-· 「设置」：右键启动上限、授权限流（默认 3 次/分·IP）、拒绝冷却（默认 10 秒）、授权黑名单、兼容模式网页黑名单、与 App 互斥（默认关）、扫码经公网跳转（默认关）。
-
-—— 左键 / 右键不一样 ——
-· 「启动」左键最多 1 人；右键最多 N 人（N 在设置，默认 7）。
-· 「文件」左键选文件；右键/Shift+左键选文件夹。
-
-—— 文字 / 文件 ——
-· 「发送」：有预览先发图，有待发发文件，否则发文字。对面落到「下载/TextSend」。
-
-—— 其他端 ——
-· Android APK：点「关于」→ 悬停 GitHub / Gitee 看二维码。`;
+const helpText = computed(() => helpBody(mbStore.version));
 // 文本框默认字
-let placeholder = computed(() => tsStore.getInputTextPlaceholder);
-let launchBtnText = computed(() => tsStore.getLaunchBtnText);
-let changeModeBtnText = computed(() => tsStore.getChangeModeBtnText);
+let placeholder = computed(() => {
+  uiLang.value;
+  const raw = tsStore.getInputTextPlaceholder;
+  if (raw && raw.indexOf("粘贴") === 0) {
+    return t('paste_ts_placeholder');
+  }
+  return t('type_a_message');
+});
+let launchBtnText = computed(() => {
+  uiLang.value;
+  const raw = tsStore.getLaunchBtnText;
+  if (raw === "停止") return t('stop');
+  if (raw === "断开") return t('disconnect_3');
+  if (raw === "连接") return t('connect');
+  return t('start');
+});
+let changeModeBtnText = computed(() => {
+  uiLang.value;
+  return t('switch');
+});
 // 按钮状态
 let changeModeBtnStat = computed(() => mbStore.getDisableChangeModeBtn);
 

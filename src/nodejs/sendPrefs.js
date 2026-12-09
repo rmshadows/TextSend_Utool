@@ -307,6 +307,21 @@ function resetDefaults() {
     utools.dbStorage.removeItem("textsend.appPinRotate");
     utools.dbStorage.setItem("textsend.appPinRotateSec", 30);
     utools.dbStorage.setItem("textsend.appPinRotateUnit", "sec");
+    utools.dbStorage.removeItem("textsend.uiLang");
+}
+
+function getUiLang() {
+    const raw = utools.dbStorage.getItem("textsend.uiLang");
+    return raw === "en" ? "en" : "zh";
+}
+
+function setUiLang(lang) {
+    const next = lang === "en" ? "en" : "zh";
+    if (next === "zh") {
+        utools.dbStorage.removeItem("textsend.uiLang");
+        return;
+    }
+    utools.dbStorage.setItem("textsend.uiLang", next);
 }
 
 module.exports = {
@@ -348,4 +363,6 @@ module.exports = {
     routeSend,
     webReady,
     resetDefaults,
+    getUiLang,
+    setUiLang,
 };

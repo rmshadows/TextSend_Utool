@@ -416,6 +416,19 @@ export function saveClientConnectionFromRaw(raw) {
     }
 }
 
+export function getUiLang() {
+    if (typeof window.getUiLang === "function") {
+        return window.getUiLang() === "en" ? "en" : "zh";
+    }
+    return "zh";
+}
+
+export function setUiLang(lang) {
+    if (typeof window.setUiLang === "function") {
+        window.setUiLang(lang === "en" ? "en" : "zh");
+    }
+}
+
 export function prefillClientConnectionIfNeeded(setInput) {
     if (typeof setInput !== "function" || !getRememberClientConnection()) {
         return;

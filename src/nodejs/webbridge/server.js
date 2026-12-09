@@ -59,7 +59,7 @@ function appVersion() {
     } catch (e) {
         /* 插件清单读不到时用当前发行号 */
     }
-    return "5.0.16";
+    return "5.0.17";
 }
 
 function staticRoot() {
@@ -1043,6 +1043,17 @@ function staticFile(req, res, name, type) {
     } catch (e) {
         text(res, 500, "missing page");
         return;
+    }
+    if (name === "index.html") {
+        try {
+            if (utools.dbStorage.getItem("textsend.uiLang") === "en") {
+                body = Buffer.from(body.toString("utf8")
+                    .replace('lang="zh-CN"', 'lang="en"')
+                    .replace('data-lang="zh"', 'data-lang="en"'));
+            }
+        } catch (e) {
+            /* 读不到语言就保持中文 */
+        }
     }
     res.writeHead(200, {
         "Content-Type": type,

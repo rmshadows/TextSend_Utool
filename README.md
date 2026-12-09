@@ -1,13 +1,12 @@
 # TextSend_Utools_Plugin
 
-本插件使用 **Vue3 + Pinia + Nodejs** 书写  |  当前版本：5.0.16
+本插件使用 **Vue3 + Pinia + Nodejs** 书写  |  当前版本：5.0.17
 
 ## 传送门
 
 - **Desktop**：[GitHub](https://github.com/rmshadows/TextSend_Desktop) · [Gitee](https://gitee.com/rmshadows/TextSend_Desktop)
 - **Android**：[GitHub](https://github.com/rmshadows/TextSend_Android) · [Gitee](https://gitee.com/rmshadows/TextSend_Android)
 - **uTools**：[GitHub](https://github.com/rmshadows/TextSend_Utool)
-- **iOS / 网页桥（Web）**：[GitHub](https://github.com/rmshadows/Textsend_ios)（计划中；手机用浏览器扫电脑网页桥，非原生 App）
 
 演示视频：[Bilibili](https://www.bilibili.com/video/BV1j3411q7gQ/)
 
@@ -147,6 +146,9 @@ GitHub Actions：推送到 `dev` 或 `master` 会自动打包。也可 **Actions
 # 更新日志
 
 5.0.0 起为协议 v1（二进制帧 / AES-GCM / `ts://`），与旧 0.0.x JSON 协议不互通。
+
+- 2026.12.09——5.0.17
+  - 对齐电脑端界面语言：帮助、悬停、状态短句、报错提示跟着「一般」里的中文 / English。默认中文，不跟随系统。改完要重新加载插件
 
 - 2026.11.28——5.0.16
   - 对齐 PC：发送目标（只发 App / 只发兼容 / 发给所有），只发 App 严格不进网页

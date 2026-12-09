@@ -4,12 +4,12 @@
       <img
         class="qr-code-img"
         :src="qrImgSrc"
-        :title="hasQr ? '点击复制长密钥连接串' : ''"
+        :title="hasQr ? t('click_to_copy_the_long_key_link') : ''"
         @click="handleCopyUri"
         @contextmenu.prevent="handleCopyUri"
       />
       <div v-if="pinText" class="qr-meta">
-        <button type="button" class="pin" title="点复制短连接串，右键只复制 PIN"
+        <button type="button" class="pin" :title="t('click_to_copy_the_short_link_right_click')"
           @click="copyPinUri" @contextmenu.prevent="copyPinOnly">
           <span>PIN</span>
           <span class="pin-num">{{ pinText }}</span>
@@ -23,6 +23,7 @@
 
 <script setup>
 import { computed } from "vue";
+import { t } from "../js/i18n";
 import logoUrl from "../../logo.png";
 import { useQrStore } from '../stores/qrStore'
 import { useTextsendStore } from '../stores/textsendStore'

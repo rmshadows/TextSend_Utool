@@ -5,7 +5,7 @@
       <div class="textsend-title">TextSend</div>
       <span
         class="zoom-label"
-        title="滚轮 ±1%；Ctrl+滚轮 ±0.1%；双击恢复 100%"
+        :title="t('wheel_1_ctrl_wheel_0_1_double_click_rese')"
         @wheel.prevent="onZoomWheel"
         @dblclick="onZoomReset"
       >{{ zoomText }}</span>
@@ -17,12 +17,12 @@
         class="header-web-btn"
         :type="headerWebRunning ? 'primary' : 'default'"
         :title="headerWebRunning
-          ? (headerWebBrief || '兼容模式运行中')
-          : '浏览器兼容模式。A 明文 / B 加密 / C 证书，端口默认 54301，和 ts:// 分开'"
+          ? (headerWebBrief || t('web_mode_is_running'))
+          : t('browser_mode_a_plain_b_encrypted_c_cert_')"
         @click="runHeader('web')"
-      >{{ headerWebRunning ? (headerWebBrief || "兼容中") : "兼容模式" }}</n-button>
-      <n-button size="small" title="快捷键与用法说明" @click="runHeader('help')">帮助</n-button>
-      <n-button size="small" title="版本与 Android 下载" @click="runHeader('about')">关于</n-button>
+      >{{ headerWebRunning ? (headerWebBrief || t('web_on')) : t('web') }}</n-button>
+      <n-button size="small" :title="t('shortcuts_and_how_to_use_it')" @click="runHeader('help')">{{ t('help') }}</n-button>
+      <n-button size="small" :title="t('version_and_android_download')" @click="runHeader('about')">{{ t('about') }}</n-button>
     </div>
   </div>
 </template>
@@ -31,6 +31,7 @@
 import { ref } from "vue";
 import { NButton } from "naive-ui";
 import { nudgeZoom, applyZoom, zoomLabel } from "../js/zoom.js";
+import { t } from "../js/i18n";
 import {
   headerWebVisible,
   headerWebRunning,
