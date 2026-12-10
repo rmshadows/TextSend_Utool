@@ -95,7 +95,7 @@ npm run dev
 
 本地：`npm run pack`（即 `pack-release.sh`）。产物在 `release/`。兼容模式页面在 `webbridge/`，打包时会带上。
 
-GitHub Actions：推送到 `dev` 或 `master` 会自动打包，把 `release/` 打成 `TextSend-<版本>-utools-plugin.zip` 发到 GitHub Release。也可 **Actions → Pack → Run workflow**。开关在仓库根目录 `release.env`，和电脑端、安卓端一样：`PUSH_RELEASE` 控制这次 push 发不发 Release，`RELEASE_ENABLE` 控制手动运行发不发。`0` 时只留 Artifact（14 天）。版本读 `plugin.json`。`master` 稳定版 tag 是 `v<版本>` 并标 latest；`dev` 是 `v<版本>-dev`，不标 latest。另有 `rolling-<时间>-<分支>`。这个 zip 是插件目录，不是 `.upxs`。`.upxs` 要在本机 uTools 开发者工具里登录后打包。
+GitHub Actions：推送到 `dev` 或 `main` 会自动打包，把 `release/` 打成 `TextSend-<版本>-utools-plugin.zip` 发到 GitHub Release。也可 **Actions → Pack → Run workflow**。开关在仓库根目录 `release.env`，和电脑端、安卓端一样：`PUSH_RELEASE` 控制这次 push 发不发 Release，`RELEASE_ENABLE` 控制手动运行发不发。`0` 时只留 Artifact（14 天）。版本读 `plugin.json`。本仓库稳定分支是 `main`（电脑端、安卓端是 `master`）：`main` 的 tag 是 `v<版本>` 并标 latest；`dev` 是 `v<版本>-dev`，不标 latest。另有 `rolling-<时间>-<分支>`。这个 zip 是插件目录，不是 `.upxs`。`.upxs` 要在本机 uTools 开发者工具里登录后打包。
 
 ### uTools调试
 
