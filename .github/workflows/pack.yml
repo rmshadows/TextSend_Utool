@@ -2,7 +2,7 @@
 # release.env：PUSH_RELEASE 控制 push 发不发 Release；RELEASE_ENABLE 控制手动运行发不发。
 # master 稳定版 tag 为 v<版本>，同版本覆盖并标 latest。dev 稳定版 tag 为 v<版本>-dev，同版本覆盖，不标 latest。
 # 滚动版为 rolling-<时间戳>-<分支>，不标 latest。版本来自 plugin.json 的 version。
-# 产物是 .upx（zip）。装进 uTools 时拖这个文件，不要再套一层目录。
+# 产物是 release/ 打成的 zip。master 标 latest，dev 只发滚动版和 v<版本>-dev。
 name: Pack
 
 on:
@@ -106,15 +106,15 @@ jobs:
           set -euo pipefail
           VERSION="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' plugin.json | head -1)"
           mkdir -p dist
-          (cd release && zip -qr "../dist/TextSend-${VERSION}-utools.upx" .)
-          unzip -t "dist/TextSend-${VERSION}-utools.upx"
-          unzip -l "dist/TextSend-${VERSION}-utools.upx" | grep -E 'plugin.json|webbridge/index.html|ui/index.html'
+          (cd release && zip -qr "../dist/TextSend-${VERSION}-utools-plugin.zip" .)
+          unzip -t "dist/TextSend-${VERSION}-utools-plugin.zip"
+          unzip -l "dist/TextSend-${VERSION}-utools-plugin.zip" | grep -E 'plugin.json|webbridge/index.html|ui/index.html'
 
       - name: Upload plugin
         uses: actions/upload-artifact@v4
         with:
           name: TextSend-utools
-          path: dist/*.upx
+          path: dist/*.zip
           if-no-files-found: error
           retention-days: 14
 
@@ -143,9 +143,9 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          files=(upload/*.upx)
+          files=(upload/*.zip)
           if [[ ${#files[@]} -eq 0 ]]; then
-            echo "::error::no upx" >&2
+            echo "::error::no plugin zip" >&2
             exit 1
           fi
 
@@ -165,7 +165,7 @@ jobs:
           ROLLING="rolling-${STAMP}-${BRANCH_TAG}"
           notes="$(mktemp)"
 
-          printf 'TextSend uTools %s\n\n把 .upx 拖进 uTools 安装。\n\n分支：%s\n提交：%s\n时间：%s\n' \
+          printf 'TextSend uTools %s\n\n插件目录 release/ 打成的 zip。\n\n分支：%s\n提交：%s\n时间：%s\n' \
             "$VERSION" "$BRANCH" "$GITHUB_SHA" "$WHEN" > "$notes"
           if gh release view "$STABLE" >/dev/null 2>&1; then
             echo "覆盖 ${STABLE}"

@@ -55,5 +55,5 @@ fi
 
 echo ""
 echo "打包完成: $RELEASE"
-echo "请把 release/ 里的内容（不是 release 文件夹本身）打成 zip 安装。"
+echo "release/ 是插件目录。安装包要在 uTools 开发者工具里打包成 .upxs，不要把这个目录打成 .upx。"
 du -sh "$RELEASE" "$RELEASE/node_modules"
