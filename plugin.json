@@ -4,7 +4,7 @@
   "description": "局域网文字与文件投送",
   "author": "Ryan Yim",
   "homepage": "https://github.com/rmshadows/TextSend_Utool",
-  "platform": ["win32", "linux"],
+  "platform": ["win32", "linux", "darwin"],
   "main": "ui/index.html",
   "preload": "tspreload.js" ,
   "development": {
