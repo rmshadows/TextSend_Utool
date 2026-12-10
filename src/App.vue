@@ -1,6 +1,6 @@
 <template>
   <div class="textsend">
-    <n-config-provider :theme-overrides="themeOverrides">
+    <n-config-provider :locale="naiveLocale" :date-locale="naiveDateLocale" :theme-overrides="themeOverrides">
       <n-message-provider>
         <HeaderComponent />
         <MainBodyComponent />
@@ -14,7 +14,12 @@
 import HeaderComponent from "@/components/HeaderComponent.vue";
 import MainBodyComponent from "@/components/MainBodyComponent.vue";
 import FooterComponent from "@/components/Footer_component.vue";
-import { NConfigProvider, NMessageProvider } from "naive-ui";
+import { computed } from "vue";
+import { NConfigProvider, NMessageProvider, zhCN, dateZhCN, enUS, dateEnUS } from "naive-ui";
+import { uiLang } from "@/js/i18n";
+
+const naiveLocale = computed(() => (uiLang.value === "en" ? enUS : zhCN));
+const naiveDateLocale = computed(() => (uiLang.value === "en" ? dateEnUS : dateZhCN));
 
 const themeOverrides = {
   common: {

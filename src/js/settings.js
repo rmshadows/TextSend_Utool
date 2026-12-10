@@ -132,6 +132,19 @@ export function setLanDiscoverAnnounce(v) {
     }
 }
 
+export function getLanDiscoverAuto() {
+    if (typeof window.getLanDiscoverAuto === "function") {
+        return !!window.getLanDiscoverAuto();
+    }
+    return true;
+}
+
+export function setLanDiscoverAuto(v) {
+    if (typeof window.setLanDiscoverAuto === "function") {
+        window.setLanDiscoverAuto(!!v);
+    }
+}
+
 export function getLanDiscoverPortFollow() {
     if (typeof window.getLanDiscoverPortFollow === "function") {
         return !!window.getLanDiscoverPortFollow();

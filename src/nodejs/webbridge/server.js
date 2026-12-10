@@ -59,7 +59,7 @@ function appVersion() {
     } catch (e) {
         /* 插件清单读不到时用当前发行号 */
     }
-    return "5.0.17";
+    return "5.0.18";
 }
 
 function staticRoot() {

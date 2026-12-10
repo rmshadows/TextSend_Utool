@@ -22,8 +22,22 @@
           :type="authPending.length ? 'primary' : 'default'"
           :title="t('pending_requests_app_clients_and_browser')"
           @click="openOnlineDialog">{{ onlineBtnText }}</n-button>
-        <n-button size="small" class="inbox-btn" :title="t('open_downloads_textsend')"
-          @click="btnOpenInbox">{{ t('downloads') }}</n-button>
+        <div class="toolbar-side">
+          <n-button
+            v-if="headerWebVisible"
+            size="small"
+            class="web-bar-btn"
+            :type="headerWebRunning ? 'primary' : 'default'"
+            :title="headerWebRunning
+              ? (headerWebBrief || t('web_mode_is_running'))
+              : t('browser_mode_a_plain_b_encrypted_c_cert_')"
+            @click="openWebBridge"
+          >{{ headerWebRunning ? (headerWebBrief || t('web_on')) : t('web') }}</n-button>
+          <n-button size="small" :title="t('open_downloads_textsend')"
+            @click="btnOpenInbox">{{ t('downloads') }}</n-button>
+          <n-button size="small" :title="t('shortcuts_version_and_android_download')"
+            @click="btnHelp">{{ t('help') }}</n-button>
+        </div>
       </div>
       <div v-if="fileStat.progress" class="file-meter">
         <n-progress type="line" :percentage="progressPct" :show-indicator="false" :height="5" :border-radius="99" />
@@ -71,7 +85,7 @@
         <div class="port-wrap" :title="mbStore.isServerStart ? t('stop_the_service_before_changing_the_por') : t('listen_port')">
           <n-input-number :value="portNumber" :show-button="false"
             :disabled="mbStore.isServerStart"
-            :validator="portNumberValidator" size="small" :min="1" :max="65535" placeholder="端口"
+            :validator="portNumberValidator" size="small" :min="1" :max="65535"
             :format="portNumberFormator" :placeholder="t('port')" @update:value="inputNumberUpdate" />
         </div>
         <n-button type="primary" size="small" class="launch-btn"
@@ -117,6 +131,7 @@
         <div class="lan-peers-title">
           <span v-if="lanProbing" class="lan-probe-light" :title="t('looking')" aria-hidden="true"></span>
           <span class="lan-peers-label">{{ lanPeerLabel }}</span>
+          <button v-if="showLanProbe" type="button" class="lan-probe-btn" @click="probeLanOnce">{{ t('probe') }}</button>
         </div>
         <button v-for="p in lanPeers" :key="p.host + ':' + p.tcpPort" type="button" class="lan-peer"
           :class="{ 'lan-peer--sas': !!authSasByHost[p.host] }"
@@ -226,6 +241,15 @@
             <n-checkbox :checked="draftLanDiscover"
               :title="t('off_by_default_others_can_see_this_devic')"
               @update:checked="onDraftLanDiscover">{{ t('lan_discovery') }}</n-checkbox>
+            <label class="settings-row">{{ t('discovery_mode') }}
+              <span class="pin-unit">
+                <button type="button" class="web-chip" :class="{ on: draftLanAuto }" :disabled="!draftLanDiscover"
+                  @click="draftLanAuto = true">{{ t('auto_scan') }}</button>
+                <button type="button" class="web-chip" :class="{ on: !draftLanAuto }" :disabled="!draftLanDiscover"
+                  @click="draftLanAuto = false">{{ t('manual_scan') }}</button>
+              </span>
+            </label>
+            <div class="settings-note">{{ t('auto_by_default_manual_waits_for_a_scan') }}</div>
             <n-checkbox :checked="draftLanPause" :disabled="!draftLanDiscover"
               :title="t('on_by_default_pause_discovery_while_some')"
               @update:checked="onDraftLanPause">{{ t('pause_discovery_while_connected') }}</n-checkbox>
@@ -360,37 +384,38 @@
       </n-modal>
       <n-modal v-model:show="showHelp">
         <n-card class="help-card" :title="t('help')" :bordered="false" size="small" role="dialog" aria-modal="true">
-          <pre class="help-text">{{ helpText }}</pre>
-        </n-card>
-      </n-modal>
-      <n-modal v-model:show="showModal" class="about-modal" :auto-focus="false">
-        <n-card class="about-card" :title="t('about')" :bordered="false" size="small" role="dialog" aria-modal="true">
-          <div class="about-line">{{ t('name') }}：{{ mbStore.appName }}</div>
-          <div class="about-line">{{ t('author') }}：{{ mbStore.author }}</div>
-          <div class="about-line">{{ t('version') }}：{{ mbStore.version }}</div>
-          <div class="about-download">
-            <div class="about-download-title">{{ t('android_download') }}</div>
-            <div class="about-download-links">
-              <div class="about-link-wrap"
-                @mouseenter="onDownloadHover('github')" @mouseleave="onDownloadLeave">
-                <button type="button" class="about-link" @click="openAndroidGithub">GitHub</button>
-                <div v-if="hoverDownloadQr === 'github'" class="about-qr-pop">
-                  <img v-if="downloadQrSrc.github" class="about-qr-img" :src="downloadQrSrc.github" alt="GitHub" width="80" height="80" />
-                  <span v-else class="about-qr-hint">{{ t('loading') }}</span>
-                  <span v-if="downloadQrSrc.github" class="about-qr-hint">{{ t('scan_to_download') }}</span>
+          <div class="help-scroll">
+            <pre class="help-text">{{ helpText }}</pre>
+            <div class="about-in-help">
+              <div class="about-in-help-title">{{ t('about') }}</div>
+              <div class="about-line">{{ t('name') }}{{ labelColon }}{{ t('utools_plugin_name') }}</div>
+              <div class="about-line">{{ t('author') }}{{ labelColon }}{{ mbStore.author }}</div>
+              <div class="about-line">{{ t('version') }}{{ labelColon }}{{ mbStore.version }}</div>
+              <div class="about-download">
+                <div class="about-download-title">{{ t('android_download') }}</div>
+                <div class="about-download-links">
+                  <div class="about-link-wrap"
+                    @mouseenter="onDownloadHover('github')" @mouseleave="onDownloadLeave">
+                    <button type="button" class="about-link" @click="openAndroidGithub">GitHub</button>
+                    <div v-if="hoverDownloadQr === 'github'" class="about-qr-pop">
+                      <img v-if="downloadQrSrc.github" class="about-qr-img" :src="downloadQrSrc.github" alt="GitHub" width="80" height="80" />
+                      <span v-else class="about-qr-hint">{{ t('loading') }}</span>
+                      <span v-if="downloadQrSrc.github" class="about-qr-hint">{{ t('scan_to_download') }}</span>
+                    </div>
+                  </div>
+                  <div class="about-link-wrap"
+                    @mouseenter="onDownloadHover('gitee')" @mouseleave="onDownloadLeave">
+                    <button type="button" class="about-link" @click="openAndroidGitee">Gitee</button>
+                    <div v-if="hoverDownloadQr === 'gitee'" class="about-qr-pop">
+                      <img v-if="downloadQrSrc.gitee" class="about-qr-img" :src="downloadQrSrc.gitee" alt="Gitee" width="80" height="80" />
+                      <span v-else class="about-qr-hint">{{ t('loading') }}</span>
+                      <span v-if="downloadQrSrc.gitee" class="about-qr-hint">{{ t('scan_to_download') }}</span>
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <div class="about-link-wrap"
-                @mouseenter="onDownloadHover('gitee')" @mouseleave="onDownloadLeave">
-                <button type="button" class="about-link" @click="openAndroidGitee">Gitee</button>
-                <div v-if="hoverDownloadQr === 'gitee'" class="about-qr-pop">
-                  <img v-if="downloadQrSrc.gitee" class="about-qr-img" :src="downloadQrSrc.gitee" alt="Gitee" width="80" height="80" />
-                  <span v-else class="about-qr-hint">{{ t('loading') }}</span>
-                  <span v-if="downloadQrSrc.gitee" class="about-qr-hint">{{ t('scan_to_download') }}</span>
-                </div>
+                <div class="about-download-note">{{ t('hover_for_a_qr_code_click_to_open_in_a_b') }}</div>
               </div>
             </div>
-            <div class="about-download-note">{{ t('hover_for_a_qr_code_click_to_open_in_a_b') }}</div>
           </div>
         </n-card>
       </n-modal>
@@ -419,8 +444,6 @@ import {
   headerWebVisible,
   headerWebRunning,
   headerWebBrief,
-  setHeaderHandlers,
-  clearHeaderHandlers,
 } from "../js/headerNav"
 
 
@@ -537,6 +560,7 @@ const sendTargetOptions = computed(() => {
 const sendTargetIndex = ref(settings.getSendTargetIndex());
 const rememberClientConnection = ref(settings.getRememberClientConnection());
 const lanDiscover = ref(settings.getLanDiscover());
+const lanAuto = ref(settings.getLanDiscoverAuto());
 const lanPause = ref(settings.getLanDiscoverPause());
 const lanAnnounce = ref(settings.getLanDiscoverAnnounce());
 const lanFollow = ref(settings.getLanDiscoverPortFollow());
@@ -555,6 +579,7 @@ const showOnlinePanel = ref(false);
 const showSettings = ref(false);
 const maxClients = ref(settings.getMaxClients());
 const draftLanDiscover = ref(settings.getLanDiscover());
+const draftLanAuto = ref(settings.getLanDiscoverAuto());
 const draftLanPause = ref(settings.getLanDiscoverPause());
 const draftLanAnnounce = ref(settings.getLanDiscoverAnnounce());
 const draftLanFollow = ref(settings.getLanDiscoverPortFollow());
@@ -623,14 +648,19 @@ const lanPeerLabel = computed(() => {
   if (lanBindError.value) {
     return user(lanBindError.value);
   }
-  return lanPeers.value.length
-    ? t('lan_devices_click_to_ask_for_access')
-    : t('looking_no_other_textsend_yet');
+  if (lanPeers.value.length) {
+    return t('lan_devices_click_to_ask_for_access');
+  }
+  if (lanProbing.value || lanAuto.value) {
+    return t('looking_no_other_textsend_yet');
+  }
+  return t('manual_tap_probe_for_one_pass');
 });
 
-/** 和电脑端 / 安卓一样：探测进行中标题前一颗灯慢慢亮灭。 */
-const lanProbing = computed(() =>
-  !!lanDiscover.value && !lanPaused.value && !lanBindError.value
+/** 和电脑端 / 安卓一样：探测进行中标题前一颗灯慢慢亮灭。手动模式没在扫时不亮。 */
+const lanProbing = ref(false);
+const showLanProbe = computed(() =>
+  !!lanDiscover.value && !lanAuto.value && !lanPaused.value && !lanBindError.value
 );
 
 const lanPeerIdCounts = computed(() => {
@@ -681,6 +711,8 @@ const pushLanState = () => {
   lanPaused.value = !!(snap && snap.paused);
   lanBindError.value = snap && snap.bindError ? String(snap.bindError) : "";
   lanPeers.value = snap && Array.isArray(snap.peers) ? snap.peers : [];
+  lanAuto.value = snap && typeof snap.auto === "boolean" ? snap.auto : settings.getLanDiscoverAuto();
+  lanProbing.value = !!(snap && snap.probing);
   if (settings.getLanDiscoverPortFollow()) {
     lanPort.value = settings.getLanDiscoverPort();
     lanFollow.value = true;
@@ -829,6 +861,13 @@ const onDraftLanDiscover = (checked) => {
   draftLanDiscover.value = !!checked;
 };
 
+const probeLanOnce = () => {
+  if (typeof window.probeLanDiscover === "function") {
+    window.probeLanDiscover();
+  }
+  pushLanState();
+};
+
 const onDraftLanPause = (checked) => {
   draftLanPause.value = !!checked;
 };
@@ -863,6 +902,7 @@ const openSettings = () => {
   draftShortRotateAmount.value = draftPinSync.value ? pinDraft.amount : shortDraft.amount;
   draftShortUnit.value = draftPinSync.value ? pinDraft.unit : shortDraft.unit;
   draftLanDiscover.value = settings.getLanDiscover();
+  draftLanAuto.value = settings.getLanDiscoverAuto();
   draftLanPause.value = settings.getLanDiscoverPause();
   draftLanAnnounce.value = settings.getLanDiscoverAnnounce();
   draftLanFollow.value = settings.getLanDiscoverPortFollow();
@@ -1048,10 +1088,12 @@ const saveSettings = () => {
   commitWebBlacklistInput();
   settings.setWebBlacklistText(draftWebBlacklistItems.value.join("\n"));
   settings.setLanDiscoverPause(!!draftLanPause.value);
+  settings.setLanDiscoverAuto(draftLanAuto.value !== false);
   settings.setLanDiscover(!!draftLanDiscover.value);
   lanAnnounce.value = settings.getLanDiscoverAnnounce();
   lanFollow.value = settings.getLanDiscoverPortFollow();
   lanDiscover.value = settings.getLanDiscover();
+  lanAuto.value = settings.getLanDiscoverAuto();
   lanPause.value = settings.getLanDiscoverPause();
   lanPort.value = settings.getLanDiscoverPort();
   maxClients.value = settings.getMaxClients();
@@ -1099,6 +1141,7 @@ const resetSettings = () => {
   sendTargetIndex.value = settings.getSendTargetIndex();
   rememberClientConnection.value = settings.getRememberClientConnection();
   lanDiscover.value = settings.getLanDiscover();
+  lanAuto.value = settings.getLanDiscoverAuto();
   lanPause.value = settings.getLanDiscoverPause();
   lanAnnounce.value = settings.getLanDiscoverAnnounce();
   lanFollow.value = settings.getLanDiscoverPortFollow();
@@ -1660,10 +1703,6 @@ const btnChangeMode = () => {
     tsStore.setInputValueSync("");
   }
 }
-const btnAbout = () => {
-  showModal.value = true;
-  preloadDownloadQrs();
-}
 const openAndroidGithub = () => openExternalUrl(ANDROID_DOWNLOAD.github);
 const openAndroidGitee = () => openExternalUrl(ANDROID_DOWNLOAD.gitee);
 
@@ -1696,8 +1735,11 @@ const onDownloadLeave = () => {
   hoverDownloadQr.value = null;
 };
 
+const labelColon = computed(() => (uiLang.value === "en" ? ": " : "："));
+
 const btnHelp = () => {
   showHelp.value = true;
+  preloadDownloadQrs();
 }
 
 const refreshQr = () => {
@@ -2228,11 +2270,6 @@ watch(showSettings, (open) => {
 
 onMounted(() => {
   applyUiLang(settings.getUiLang());
-  setHeaderHandlers({
-    web: () => openWebBridge(),
-    help: () => btnHelp(),
-    about: () => btnAbout(),
-  });
   syncHeaderNav();
   pollFile();
   pushLanState();
@@ -2254,7 +2291,6 @@ onMounted(() => {
   }
 });
 onUnmounted(() => {
-  clearHeaderHandlers();
   headerWebVisible.value = false;
   headerWebRunning.value = false;
   headerWebBrief.value = "";
@@ -2313,7 +2349,6 @@ let ipAddr = computed(() => tsStore.ipAddr);
 // 默认端口
 let portNumber = computed(() => tsStore.portNumber);
 // 是否显示About / 帮助
-let showModal = ref(false);
 let showHelp = ref(false);
 const helpText = computed(() => helpBody(mbStore.version));
 // 文本框默认字
@@ -2373,16 +2408,29 @@ try {
   gap: 6px;
 }
 
-.inbox-btn {
+.toolbar-side {
   margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .online-btn {
   margin-left: auto;
 }
 
-.online-btn + .inbox-btn {
+.online-btn + .toolbar-side {
   margin-left: 0;
+}
+
+.web-bar-btn {
+  max-width: 168px;
+}
+
+.web-bar-btn :deep(.n-button__content) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .online-section + .online-section {
@@ -2778,6 +2826,23 @@ try {
   width: min(520px, 92vw);
 }
 
+.help-scroll {
+  max-height: min(640px, 76vh);
+  overflow: auto;
+}
+
+.about-in-help {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ts-line);
+}
+
+.about-in-help-title {
+  font-size: 14px;
+  font-weight: 650;
+  margin-bottom: 6px;
+}
+
 .settings-card {
   max-height: min(720px, 88vh);
   display: flex;
@@ -3007,6 +3072,18 @@ try {
   50% {
     opacity: 1;
   }
+}
+
+.lan-probe-btn {
+  margin-left: auto;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+  background: transparent;
+  border-radius: 6px;
+  padding: 2px 10px;
+  font-size: 12px;
+  line-height: 20px;
+  cursor: pointer;
+  color: inherit;
 }
 
 .lan-peers-label {

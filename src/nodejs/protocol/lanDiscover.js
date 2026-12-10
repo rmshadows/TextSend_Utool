@@ -15,8 +15,11 @@ const MAGIC = Buffer.from("TSD1");
 const VERSION = 1;
 const NAME_MAX = 48;
 const INTERVAL_MS = 1000;
+// 手动模式点一次「探测」后，只收这么久的设备。
+const MANUAL_PROBE_MS = 8000;
 // 超过这个时间没再收到广播就从列表去掉。强杀来不及发下线包，只能靠超时。
 const PEER_TTL_MS = 2500;
+let probeUntil = 0;
 
 const instanceId = crypto.randomBytes(8);
 const peers = new Map();
@@ -33,6 +36,7 @@ let state = {
     enabled: false,
     pauseWhenConnected: true,
     announce: true,
+    auto: true,
     connected: false,
     advertisePort: 0,
     udpPort: DEFAULT_PORT,
@@ -126,6 +130,11 @@ function listening() {
 /** 有连接且勾了暂停：停广播、不显示设备，套接字留着收授权。 */
 function broadcasting() {
     return listening() && !(state.pauseWhenConnected && state.connected);
+}
+
+/** 自动一直收。手动只在点「探测」后的这一轮里收。 */
+function collecting() {
+    return state.auto !== false || Date.now() < probeUntil;
 }
 
 function listPeers() {
@@ -226,7 +235,7 @@ function onMessage(msg, rinfo) {
         }
         return;
     }
-    if (!broadcasting()) {
+    if (!broadcasting() || !collecting()) {
         return;
     }
     const decoded = decode(msg);
@@ -342,12 +351,27 @@ function stopLoop(clearError = true) {
     }
 }
 
+function probeNow() {
+    if (!state.enabled || state.auto !== false) {
+        return false;
+    }
+    peers.clear();
+    probeUntil = Date.now() + MANUAL_PROBE_MS;
+    return true;
+}
+
 function sync(next) {
     const nextPort = Number(next && next.udpPort);
+    const nextAuto = !(next && next.auto === false);
+    if ((state.auto !== false) !== nextAuto) {
+        peers.clear();
+        probeUntil = 0;
+    }
     state = {
         enabled: !!(next && next.enabled),
         pauseWhenConnected: !!(next && next.pauseWhenConnected),
         announce: !(next && next.announce === false),
+        auto: nextAuto,
         connected: !!(next && next.connected),
         advertisePort: Number(next && next.advertisePort) || 0,
         udpPort: Number.isFinite(nextPort) && nextPort >= 1 && nextPort <= 65535 ? nextPort : DEFAULT_PORT,
@@ -357,13 +381,17 @@ function sync(next) {
     if (listening()) {
         ensureLoop();
     } else {
+        probeUntil = 0;
         stopLoop(true);
     }
+    const live = listening() && !paused && !bindError;
     return {
         paused,
         peers: listPeers(),
         bindError: listening() ? bindError : "",
         udpPort: udpPort(),
+        auto: state.auto !== false,
+        probing: live && collecting(),
     };
 }
 
@@ -377,6 +405,7 @@ module.exports = {
     decode,
     sync,
     listPeers,
+    probeNow,
     stop,
     setAuthRequestHandler,
     setAuthCancelHandler,

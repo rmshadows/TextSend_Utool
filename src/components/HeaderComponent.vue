@@ -10,34 +10,14 @@
         @dblclick="onZoomReset"
       >{{ zoomText }}</span>
     </div>
-    <div class="header-side header-side--right">
-      <n-button
-        v-if="headerWebVisible"
-        size="small"
-        class="header-web-btn"
-        :type="headerWebRunning ? 'primary' : 'default'"
-        :title="headerWebRunning
-          ? (headerWebBrief || t('web_mode_is_running'))
-          : t('browser_mode_a_plain_b_encrypted_c_cert_')"
-        @click="runHeader('web')"
-      >{{ headerWebRunning ? (headerWebBrief || t('web_on')) : t('web') }}</n-button>
-      <n-button size="small" :title="t('shortcuts_and_how_to_use_it')" @click="runHeader('help')">{{ t('help') }}</n-button>
-      <n-button size="small" :title="t('version_and_android_download')" @click="runHeader('about')">{{ t('about') }}</n-button>
-    </div>
+    <div class="header-side header-side--right" aria-hidden="true"></div>
   </div>
 </template>
 
 <script setup>
 import { ref } from "vue";
-import { NButton } from "naive-ui";
 import { nudgeZoom, applyZoom, zoomLabel } from "../js/zoom.js";
 import { t } from "../js/i18n";
-import {
-  headerWebVisible,
-  headerWebRunning,
-  headerWebBrief,
-  runHeader,
-} from "../js/headerNav.js";
 
 const zoomText = ref(zoomLabel());
 
@@ -105,12 +85,4 @@ const onZoomReset = () => {
   color: var(--ts-muted);
 }
 
-.header-web-btn {
-  max-width: 168px;
-  :deep(.n-button__content) {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
 </style>

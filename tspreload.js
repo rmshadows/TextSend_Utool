@@ -287,6 +287,18 @@ window.setLanDiscoverAnnounce = function (v) {
     utools.dbStorage.setItem("textsend.lanDiscoverAnnounce", v ? 1 : 0);
 };
 
+window.getLanDiscoverAuto = function () {
+    return flagDefaultOn("textsend.lanDiscoverAuto");
+};
+
+window.setLanDiscoverAuto = function (v) {
+    utools.dbStorage.setItem("textsend.lanDiscoverAuto", v ? 1 : 0);
+};
+
+window.probeLanDiscover = function () {
+    return lanDiscover.probeNow();
+};
+
 window.getLanDiscoverPortFollow = function () {
     return flagDefaultOn("textsend.lanDiscoverPortFollow");
 };
@@ -338,12 +350,15 @@ window.syncLanDiscover = function (live) {
             peers: [],
             bindError: "",
             udpPort: window.getLanDiscoverPort(),
+            auto: window.getLanDiscoverAuto(),
+            probing: false,
         };
     }
     return lanDiscover.sync({
         enabled: true,
         pauseWhenConnected: window.getLanDiscoverPause(),
         announce: window.getLanDiscoverAnnounce(),
+        auto: window.getLanDiscoverAuto(),
         connected,
         advertisePort,
         udpPort: window.getLanDiscoverPort(),
@@ -370,6 +385,7 @@ window.resetTextsendSettings = function () {
     utools.dbStorage.removeItem("textsend.lanDiscover");
     utools.dbStorage.setItem("textsend.lanDiscoverPause", 1);
     utools.dbStorage.setItem("textsend.lanDiscoverAnnounce", 1);
+    utools.dbStorage.removeItem("textsend.lanDiscoverAuto");
     utools.dbStorage.setItem("textsend.lanDiscoverPort", 54300);
     utools.dbStorage.setItem("textsend.lanDiscoverPortFollow", 1);
     utools.dbStorage.setItem("textsend.maxClients", 7);
