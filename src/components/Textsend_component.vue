@@ -1509,6 +1509,7 @@ const showWeb = ref(false);
 const webWay = ref("B");
 const webPort = ref(54301);
 const webRunning = ref(false);
+const webActiveWay = ref("");
 const webUrl = ref("");
 const webQrNote = ref("");
 const webViaBounce = ref(false);
@@ -1564,13 +1565,13 @@ const onlineBtnText = computed(() => {
   return t('online_4') + online;
 });
 
-const webActiveWay = computed(() => {
-  if (!webRunning.value || typeof window.webBridgeWay !== "function") {
+const readWebActiveWay = (running) => {
+  if (!running || typeof window.webBridgeWay !== "function") {
     return "";
   }
   const w = window.webBridgeWay();
   return w === "A" || w === "B" || w === "C" ? w : "";
-});
+};
 
 const webBrief = computed(() => {
   if (!webRunning.value) {
@@ -1848,6 +1849,7 @@ const syncHeaderNav = () => {
 const refreshWebUi = () => {
   const running = typeof window.webBridgeRunning === "function" && !!window.webBridgeRunning();
   webRunning.value = running;
+  webActiveWay.value = readWebActiveWay(running);
   syncHeaderNav();
   const hosts = running && typeof window.webBridgeListeners === "function" ? window.webBridgeListeners() : [];
   webHosts.value = Array.isArray(hosts) ? hosts.slice() : [];

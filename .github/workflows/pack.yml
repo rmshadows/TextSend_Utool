@@ -101,7 +101,10 @@ jobs:
           test -f release/tspreload.js
           test -f release/ui/index.html
           test -f release/webbridge/index.html
-          test -d release/node_modules
+          test -d release/node_modules/qrcode
+          test ! -e release/node_modules/esbuild
+          test ! -e release/node_modules/@esbuild
+          test ! -e release/node_modules/vite
 
       - name: Zip plugin
         run: |
