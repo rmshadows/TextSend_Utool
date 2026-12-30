@@ -62,6 +62,7 @@ class TsPeer {
         this.receiveAbortUntil = 0;
         this.cancelledPeerFileIds = new Set();
         this._ioChain = Promise.resolve();
+        this._pingTimer = null;
 
         socket.setNoDelay(true);
         socket.on("data", (chunk) => {
@@ -115,6 +116,7 @@ class TsPeer {
             if (this.onReady) {
                 this.onReady();
             }
+            this._startHeartbeat();
         } catch (e) {
             this._log("【握手】失败: " + (e && e.message ? e.message : e));
             this.close();
@@ -404,6 +406,38 @@ class TsPeer {
             }
         } else if (f.type === C.TYPE_FILE_CONTROL) {
             this._handleFileControl(plain);
+        } else if (f.type === C.TYPE_PING) {
+            // 心跳只保活，不回 ACK
+        }
+    }
+
+    _startHeartbeat() {
+        this._stopHeartbeat();
+        this._pingBusy = false;
+        this._pingTimer = setInterval(() => {
+            if (!this.isAlive()) {
+                this._stopHeartbeat();
+                return;
+            }
+            if (this._pingBusy) {
+                return;
+            }
+            this._pingBusy = true;
+            this._serialize(() => {
+                if (!this.isAlive()) {
+                    return;
+                }
+                this._writeCipher(C.TYPE_PING, Buffer.alloc(0));
+            }).catch(() => this.close()).finally(() => {
+                this._pingBusy = false;
+            });
+        }, C.HEARTBEAT_MS);
+    }
+
+    _stopHeartbeat() {
+        if (this._pingTimer) {
+            clearInterval(this._pingTimer);
+            this._pingTimer = null;
         }
     }
 
@@ -1104,6 +1138,7 @@ class TsPeer {
             return;
         }
         this.alive = false;
+        this._stopHeartbeat();
         if (this._handshakeTimer) {
             clearTimeout(this._handshakeTimer);
             this._handshakeTimer = null;
